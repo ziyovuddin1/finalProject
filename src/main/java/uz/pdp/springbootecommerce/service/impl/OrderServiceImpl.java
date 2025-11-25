@@ -8,10 +8,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uz.pdp.springbootecommerce.dtos.OrderDto;
-import uz.pdp.springbootecommerce.entities.Address;
-import uz.pdp.springbootecommerce.entities.Customer;
-import uz.pdp.springbootecommerce.entities.Order;
-import uz.pdp.springbootecommerce.entities.OrderItem;
+import uz.pdp.springbootecommerce.entities.*;
 import uz.pdp.springbootecommerce.exceptions.ResourceNotFoundException;
 import uz.pdp.springbootecommerce.repo.CustomerRepo;
 import uz.pdp.springbootecommerce.repo.OrderItemRepo;
@@ -35,10 +32,11 @@ public class OrderServiceImpl implements OrderService {
     private final ModelMapper modelMapper;
 
     @Override
-    public OrderDto createOrder(OrderDto orderDto) throws IllegalArgumentException {
+    public OrderDto createOrder(OrderDto orderDto, User user) throws IllegalArgumentException {
         if (orderDto == null) throw new IllegalArgumentException("Order DTO cannot be null");
-
-        Order savedOrder = this.orderRepo.save(dtoToOrder(orderDto));
+        Order order = dtoToOrder(orderDto);
+        order.setCustomer(customerRepo.findByUserId(user.getUserId()));
+        Order savedOrder = this.orderRepo.save(order);
         return orderToDto(savedOrder);
     }
 

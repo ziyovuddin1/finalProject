@@ -59,8 +59,7 @@ public class Customer {
     @Column(name = "email", nullable = false, unique = true)
     private String email;
 
-    @NotNull(message = "User is required")
-    @OneToOne(cascade = CascadeType.ALL)
+    @OneToOne
     @JoinColumn(name = "user_id", unique = true, nullable = false, updatable = false)
     private User user;
 

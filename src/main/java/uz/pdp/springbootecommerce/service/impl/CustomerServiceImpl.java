@@ -47,7 +47,7 @@ public class CustomerServiceImpl implements CustomerService {
         User user = User.builder()
                 .email(newCustomerDto.getEmail())
                 .password(passwordEncoder.encode(newCustomerDto.getPassword()))
-                .role(AppConstant.Role.USER)
+                .role(newCustomerDto.getRole())
                 .build();
         User newUser;
         try {

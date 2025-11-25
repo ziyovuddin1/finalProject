@@ -21,9 +21,9 @@ import java.time.LocalDateTime;
 @Data
 @Relation(itemRelation = "product", collectionRelation = "products")
 public final class ProductDto implements Serializable {
-
-    @Serial
-    private static final long serialVersionUID = 2079394134035966353L;
+//
+//    @Serial
+//    private static final long serialVersionUID = 2079394134035966353L;
 
     private long productId;
 
@@ -66,4 +66,6 @@ public final class ProductDto implements Serializable {
 
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss:mm")
     private LocalDateTime updatedAt;
+
+    private Long createdBy;
 }

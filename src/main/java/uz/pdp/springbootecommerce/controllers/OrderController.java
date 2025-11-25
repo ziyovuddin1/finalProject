@@ -8,8 +8,10 @@ import org.springframework.hateoas.EntityModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import uz.pdp.springbootecommerce.dtos.OrderDto;
+import uz.pdp.springbootecommerce.entities.User;
 import uz.pdp.springbootecommerce.service.interfaces.OrderService;
 
 import java.util.List;
@@ -29,9 +31,10 @@ public class OrderController {
     @PostMapping
     @PreAuthorize("hasRole('USER')")
     public ResponseEntity<EntityModel<OrderDto>> createOrder(
-            @RequestBody @Valid OrderDto orderDto
-    ) {
-        OrderDto order = orderService.createOrder(orderDto);
+            @RequestBody @Valid OrderDto orderDto,
+            @AuthenticationPrincipal User user
+            ) {
+        OrderDto order = orderService.createOrder(orderDto, user);
         EntityModel<OrderDto> orderDtoEntityModel = EntityModel.of(
                 order,
                 linkTo(methodOn(this.getClass()).getOrder(order.getOrderId())).withSelfRel(),

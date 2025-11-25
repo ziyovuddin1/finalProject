@@ -66,7 +66,7 @@ public class Product {
     @Min(value = 0, message = "Quantity in stock must be greater than 0")
     private int qtyInStock;
 
-    @ManyToOne(optional = false,cascade = CascadeType.ALL)
+    @ManyToOne(optional = false)
     @JoinColumn(name = "category_id", nullable = false)
     private Category category;
 
@@ -78,13 +78,6 @@ public class Product {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
-
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "owner_id", nullable = false)
-    private User owner;
-
-    public String getOwnerUsername() {
-        return owner != null ? owner.getUsername() : null;
-    }
-
+    @Column(name = "created_by", nullable = false)
+    private long createdBy;
 }

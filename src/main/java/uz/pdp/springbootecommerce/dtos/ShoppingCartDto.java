@@ -24,6 +24,7 @@ public class ShoppingCartDto implements Serializable {
     private static final long serialVersionUID = 2151030173521724266L;
 
     private long cartId;
+
     @NotNull(message = "Customer id is required")
     @Positive(message = "Customer id must be greater than or equal to 1")
     private long customerId;
