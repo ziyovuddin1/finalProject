@@ -1,6 +1,8 @@
 package uz.pdp.springbootecommerce.service.interfaces;
 
 import org.springframework.data.domain.Page;
+import org.springframework.hateoas.EntityModel;
+import org.springframework.http.ResponseEntity;
 import uz.pdp.springbootecommerce.dtos.OrderDto;
 import uz.pdp.springbootecommerce.entities.Order;
 import uz.pdp.springbootecommerce.entities.User;
@@ -22,4 +24,5 @@ public interface OrderService {
     Long getTotalIncome();
     List<Map<String, Double>> getTotalIncomeByMonth();
     Order convertToOrder(OrderDto orderDto);
+    ResponseEntity<Page<EntityModel<OrderDto>>> getEntityModelPage(Page<OrderDto> orderDtoPage);
 }

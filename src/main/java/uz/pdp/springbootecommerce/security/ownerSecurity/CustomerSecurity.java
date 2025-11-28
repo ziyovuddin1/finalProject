@@ -15,7 +15,7 @@ public class CustomerSecurity {
     private final UserService userService;
     private final CustomerService customerService;
 
-    public boolean isCustomerOwner(long customerId) {
+    public boolean isCustomerOwner(Long customerId) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         User user = userService.getUserByEmail(username);
         CustomerDto customer = customerService.getCustomerById(customerId);

@@ -15,14 +15,14 @@ public class ShoppingCartSecurity {
     private final UserService userService;
     private final ShoppingCartService shoppingCartService;
 
-    public boolean isCartOwner(long customerId) {
+    public boolean isCartOwner(Long customerId) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         User user = userService.getUserByEmail(username);
         ShoppingCartDto cart = shoppingCartService.getCart(customerId);
         return cart.getCustomerId() == user.getUserId();
     }
 
-    public boolean isCartOwnerByCartId(long cartId) {
+    public boolean isCartOwnerByCartId(Long cartId) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         User user = userService.getUserByEmail(username);
         ShoppingCartDto cart = shoppingCartService.getCart(cartId);

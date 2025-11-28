@@ -10,6 +10,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import uz.pdp.springbootecommerce.dtos.ApiResponse;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -21,9 +22,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse> resourceNotFoundExceptionHandler(
             ResourceNotFoundException ex
     ){
-        String message = ex.getMessage();
-
-        ApiResponse apiResponse = new ApiResponse(message, false);
+        ApiResponse apiResponse = new ApiResponse(ex.getMessage(), false);
 
         return new ResponseEntity<>(
                 apiResponse,
@@ -35,13 +34,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> methodArgumentNotValidExceptionHandler(
             MethodArgumentNotValidException ex
     ){
+
         HashMap<String, String> errorList = new HashMap<>();
 
-        ex.getAllErrors().forEach(e -> {
-            String objectName = ((FieldError)e).getField();
-            String message = e.getDefaultMessage();
-            errorList.put(objectName, message);
-        });
+        for (FieldError fieldError : ex.getBindingResult().getFieldErrors()) {
+            errorList.put(fieldError.getField(), fieldError.getDefaultMessage());
+        }
 
         return new ResponseEntity<>(errorList, HttpStatus.BAD_REQUEST);
     }
@@ -49,9 +47,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(APIException.class)
     public ResponseEntity<ApiResponse> apiExceptionHandler(APIException ex) {
 
-        String message = ex.getMessage();
-        HttpStatus status = ex.getHttpStatus();
-        ApiResponse apiResponse = new ApiResponse(message, false);
+        HttpStatus status = ex.getHttpStatus() != null
+                ? ex.getHttpStatus()
+                : HttpStatus.BAD_REQUEST;
+
+        ApiResponse apiResponse = new ApiResponse(ex.getMessage(), false);
 
         return new ResponseEntity<>(
                 apiResponse,
@@ -64,9 +64,7 @@ public class GlobalExceptionHandler {
             IllegalArgumentException.class
     })
     public ResponseEntity<ApiResponse> badCredentialsOrIllegalArgumentExceptionHandler(RuntimeException ex) {
-
-        String message = ex.getMessage();
-        ApiResponse apiResponse = new ApiResponse(message, false);
+        ApiResponse apiResponse = new ApiResponse(ex.getMessage(), false);
 
         return new ResponseEntity<>(
                 apiResponse,
@@ -75,30 +73,43 @@ public class GlobalExceptionHandler {
 
     }
 
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiResponse> handleAccessDeniedException(AccessDeniedException ex) {
+        ApiResponse apiResponse = new ApiResponse(
+                "Ishladi, sizda bunday huquqlar yoq",
+                false
+        );
+        return new ResponseEntity<>(apiResponse, HttpStatus.FORBIDDEN);
+    }
+
     @ExceptionHandler({
             JwtException.class,
-            MalformedJwtException.class,
-            ExpiredJwtException.class,
-            ClaimJwtException.class,
-            UnsupportedJwtException.class,
-            PrematureJwtException.class,
             UsernameNotFoundException.class
     })
     public ResponseEntity<ApiResponse> authenticationExceptionHandler(Exception ex) {
-        String message = ex.getCause() != null ? ex.getCause().getMessage() : ex.getMessage();
+        HttpStatus status = HttpStatus.UNAUTHORIZED;
 
-        ApiResponse apiResponse = new ApiResponse(message, false);
+        if (ex instanceof MalformedJwtException ||
+                ex instanceof UnsupportedJwtException ||
+                ex instanceof PrematureJwtException) {
+            status = HttpStatus.BAD_REQUEST;
+        }
+
+        ApiResponse apiResponse = new ApiResponse(ex.getMessage(), false);
+
         return new ResponseEntity<>(
                 apiResponse,
-                HttpStatus.UNAUTHORIZED
+                status
         );
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse> globalExceptionHandler(Exception ex) {
-        String message = ex.getCause() != null ? ex.getCause().getMessage() : ex.getMessage();
+        ApiResponse apiResponse = new ApiResponse(
+                "Internal server error",
+                false
+        );
 
-        ApiResponse apiResponse = new ApiResponse(message, false);
         return new ResponseEntity<>(
                 apiResponse,
                 HttpStatus.INTERNAL_SERVER_ERROR

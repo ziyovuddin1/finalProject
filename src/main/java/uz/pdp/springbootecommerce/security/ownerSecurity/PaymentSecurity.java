@@ -17,14 +17,13 @@ public class PaymentSecurity {
     private final UserService userService;
     private final CustomerService customerService;
 
-    public boolean isCustomerOwner(long customerId) {
+    public boolean isCustomerOwner(Long customerId) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         User user = userService.getUserByEmail(username);
         CustomerDto customer = customerService.getCustomerById(customerId);
         return customer.getCustomerId() == user.getUserId();
     }
 
-    // Stripe event orqali tekshirish
     public boolean isCustomerOwnerByEvent(Map<String, String> payload) {
         Long customerId = Long.parseLong(payload.get("customer_id"));
         return isCustomerOwner(customerId);

@@ -10,14 +10,13 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import uz.pdp.springbootecommerce.dtos.NewCustomerDto;
 import uz.pdp.springbootecommerce.entities.*;
-import uz.pdp.springbootecommerce.exceptions.ResourceNotFoundException;
 import uz.pdp.springbootecommerce.repo.*;
 import uz.pdp.springbootecommerce.service.interfaces.CustomerService;
 
 import java.util.Arrays;
 
 @Component
-@Profile({"prod","dev"})
+@Profile("dev")
 public class ApplicationInitializer implements ApplicationListener<ApplicationReadyEvent> {
 
     private final CustomerService customerService;

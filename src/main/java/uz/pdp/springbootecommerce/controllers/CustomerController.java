@@ -86,6 +86,7 @@ public class CustomerController {
 
 
     @GetMapping("/{customerId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<EntityModel<CustomerDto>> getCustomer(
             @PathVariable Long customerId
     ) {
@@ -100,6 +101,7 @@ public class CustomerController {
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CollectionModel<CustomerDto>> getAllCustomers(){
         List<CustomerDto> allCategories = this.customerService.getAllCustomers();
         return new ResponseEntity<>(
@@ -112,6 +114,7 @@ public class CustomerController {
     }
 
     @GetMapping("/page")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Page<CustomerDto>> getAllCustomers(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
@@ -123,6 +126,7 @@ public class CustomerController {
     }
 
     @GetMapping("/count")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Long> getTotalCustomersCount() {
         return ResponseEntity.ok(this.customerService.getTotalCustomersCount());
     }
