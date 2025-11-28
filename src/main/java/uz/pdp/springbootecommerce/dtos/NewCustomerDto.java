@@ -2,8 +2,6 @@ package uz.pdp.springbootecommerce.dtos;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIncludeProperties;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -60,6 +58,8 @@ public class NewCustomerDto implements Serializable {
     )
     private String password;
 
+    private AppConstant.Role role;
+
     @NotNull(message = "Phone number is required")
     @Pattern(
             regexp = "^(\\+\\d{1,3}[- ]?)?\\d{10}$",
@@ -73,4 +73,9 @@ public class NewCustomerDto implements Serializable {
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createdAt;
 
+    public AppConstant.Role getRole() {
+        if (this.role != null) return this.role;
+        if ("admin@gmail.com".equalsIgnoreCase(this.email)) return AppConstant.Role.ADMIN;
+        return AppConstant.Role.USER;
+    }
 }

@@ -86,7 +86,6 @@ public class StripeService {
         double totalAmount = shoppingCart.getTotal() - shoppingCart.getDiscount();
 
         Order order = Order.builder()
-                .orderId(101L)
                 .customer(shoppingCart.getCustomer())
                 .orderItems(new ArrayList<>())
                 .address(dummyAddress)
@@ -123,11 +122,11 @@ public class StripeService {
     private SessionCreateParams.LineItem.PriceData generatePriceData(ShoppingCartItem item) {
         return SessionCreateParams.LineItem.PriceData.builder()
                 .setCurrency("INR")
-                .setUnitAmount((long) (item.getProduct().getPrice() * (1 - (item.getProduct().getDiscount() / 100))) * 100)
+                .setUnitAmount(Math.round(item.getProduct().getPrice() * (1 - (item.getProduct().getDiscount() / 100)) * 100))
                 .setProductData(
                         SessionCreateParams.LineItem.PriceData.ProductData.builder()
                                 .setName(item.getProduct().getName())
-//                                                                .setDescription(item.getProduct().getDesc())
+//                              .setDescription(item.getProduct().getDesc())
                                 .addImage(item.getProduct().getImage())
                                 .putMetadata("productId", Long.toString(item.getProduct().getProductId()))
                                 .putMetadata("SKU", item.getProduct().getSku())

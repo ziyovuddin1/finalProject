@@ -9,6 +9,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.thymeleaf.context.Context;
 import uz.pdp.springbootecommerce.dtos.AuthenticationRequest;
 import uz.pdp.springbootecommerce.dtos.AuthenticationResponse;
@@ -43,7 +44,10 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     private final UserRepo userRepo;
     private final EmailService emailService;
 
-    public AuthenticationResponse authenticate(AuthenticationRequest authRequest, HttpServletRequest request) {
+    public AuthenticationResponse authenticate(
+            @RequestBody(required = false) AuthenticationRequest authRequest,
+            HttpServletRequest request
+    ) {
         this.authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
                         authRequest.getEmail(),

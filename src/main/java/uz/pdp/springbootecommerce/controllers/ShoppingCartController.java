@@ -67,7 +67,7 @@ public class ShoppingCartController {
     }
 
     @GetMapping("/customer/{customerId}")
-    @PostAuthorize("hasRole('ADMIN') or @shoppingCartSecurity.isCartOwner(returnObject.body.content.customerId)")
+    @PostAuthorize("hasRole('ADMIN') or @shoppingCartSecurity.isCartOwner(#customerId)")
     public ResponseEntity<EntityModel<ShoppingCartDto>> getShoppingCart(
             @PathVariable long customerId
     ) {

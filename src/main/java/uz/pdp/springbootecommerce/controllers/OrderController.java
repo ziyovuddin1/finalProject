@@ -5,12 +5,16 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import uz.pdp.springbootecommerce.dtos.OrderDto;
+import uz.pdp.springbootecommerce.entities.User;
 import uz.pdp.springbootecommerce.service.interfaces.OrderService;
+import uz.pdp.springbootecommerce.utils.AppConstant;
+
+import static uz.pdp.springbootecommerce.utils.AppConstant.OrderItem.ORDER_ITEMS;
 
 import java.util.List;
 import java.util.Map;
@@ -24,18 +28,18 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 public class OrderController {
 
     private final OrderService orderService;
-    private static final String ORDER_ITEMS = "orderItems";
 
     @PostMapping
     @PreAuthorize("hasRole('USER')")
     public ResponseEntity<EntityModel<OrderDto>> createOrder(
-            @RequestBody @Valid OrderDto orderDto
-    ) {
-        OrderDto order = orderService.createOrder(orderDto);
+            @RequestBody @Valid OrderDto orderDto,
+            @AuthenticationPrincipal User user
+            ) {
+        OrderDto order = orderService.createOrder(orderDto, user);
         EntityModel<OrderDto> orderDtoEntityModel = EntityModel.of(
                 order,
                 linkTo(methodOn(this.getClass()).getOrder(order.getOrderId())).withSelfRel(),
-                linkTo(methodOn(OrderItemController.class).getAllOrderItems(order.getOrderId())).withRel(ORDER_ITEMS)
+                linkTo(methodOn(OrderItemController.class).getAllOrderItems(order.getOrderId())).withRel(String.valueOf(ORDER_ITEMS))
         );
         return ResponseEntity.ok(orderDtoEntityModel);
     }
@@ -51,7 +55,7 @@ public class OrderController {
         EntityModel<OrderDto> orderDtoEntityModel = EntityModel.of(
                 order,
                 linkTo(methodOn(this.getClass()).getOrder(orderId)).withSelfRel(),
-                linkTo(methodOn(OrderItemController.class).getAllOrderItems(order.getOrderId())).withRel(ORDER_ITEMS)
+                linkTo(methodOn(OrderItemController.class).getAllOrderItems(order.getOrderId())).withRel(String.valueOf(ORDER_ITEMS))
         );
         return ResponseEntity.ok(orderDtoEntityModel);
     }
@@ -74,7 +78,7 @@ public class OrderController {
         EntityModel<OrderDto> orderDtoEntityModel = EntityModel.of(
                 order,
                 linkTo(methodOn(this.getClass()).getOrder(orderId)).withSelfRel(),
-                linkTo(methodOn(OrderItemController.class).getAllOrderItems(order.getOrderId())).withRel(ORDER_ITEMS)
+                linkTo(methodOn(OrderItemController.class).getAllOrderItems(order.getOrderId())).withRel(String.valueOf(ORDER_ITEMS))
         );
         return ResponseEntity.ok(orderDtoEntityModel);
     }
@@ -104,7 +108,7 @@ public class OrderController {
             @RequestParam(defaultValue = "desc") String sortOrder
     ) {
         Page<OrderDto> orderDtoPage = orderService.getAllOrdersbyCustomerPerPage(customerId, page, size, sortBy, sortOrder);
-        return getEntityModelPage(orderDtoPage);
+        return orderService.getEntityModelPage(orderDtoPage);
     }
 
     @GetMapping
@@ -145,15 +149,6 @@ public class OrderController {
             @RequestParam(defaultValue = "desc") String sortOrder
     ) {
         Page<OrderDto> orderDtoPage = orderService.getAllOrdersPerPage(page, size, sortBy, sortOrder);
-        return getEntityModelPage(orderDtoPage);
+        return orderService.getEntityModelPage(orderDtoPage);
     }
-
-    private ResponseEntity<Page<EntityModel<OrderDto>>> getEntityModelPage(Page<OrderDto> orderDtoPage) {
-        Page<EntityModel<OrderDto>> entityModelPage = orderDtoPage.map(orderDto -> EntityModel.of(
-                orderDto,
-                linkTo(methodOn(OrderController.class).getOrder(orderDto.getOrderId())).withSelfRel(),
-                linkTo(methodOn(OrderItemController.class).getAllOrderItems(orderDto.getOrderId())).withRel(ORDER_ITEMS)));
-        return new ResponseEntity<>(entityModelPage, HttpStatus.OK);
-    }
-
 }

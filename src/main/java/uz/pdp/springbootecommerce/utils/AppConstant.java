@@ -56,4 +56,11 @@ public class AppConstant {
         private final String value;
     }
 
+    @AllArgsConstructor
+    @Getter
+    public enum OrderItem {
+        ORDER_ITEMS("orderItems");
+        private final String value;
+    }
+
 }

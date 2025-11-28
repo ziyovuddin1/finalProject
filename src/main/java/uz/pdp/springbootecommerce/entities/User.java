@@ -31,7 +31,7 @@ public class User implements UserDetails {
     @Column(updatable = false)
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "user_seq")
     @SequenceGenerator(name = "user_seq", allocationSize = 0)
-    private long userId;
+    private Long userId;
 
     @Email
     @NotBlank

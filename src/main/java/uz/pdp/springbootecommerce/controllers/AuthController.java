@@ -21,14 +21,14 @@ public class AuthController {
     private final AuthenticationService authenticationService;
 
     @PostMapping("/authenticate")
-    public ResponseEntity<AuthenticationResponse> authenticate(
+    public ResponseEntity<String> authenticate(
             @Valid @RequestBody AuthenticationRequest authRequest,
             HttpServletRequest request
     ) {
         AuthenticationResponse authenticationResponse = this.authenticationService.authenticate(authRequest, request);
         HttpHeaders headers = new HttpHeaders();
         headers.add("Authorization", "Bearer " + authenticationResponse.getToken());
-        return new ResponseEntity<>(authenticationResponse, headers, HttpStatus.OK);
+        return new ResponseEntity<>(authenticationResponse.getToken(), headers, HttpStatus.OK);
     }
 
     @GetMapping("/check-token")

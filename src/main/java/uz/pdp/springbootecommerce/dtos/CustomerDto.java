@@ -5,10 +5,7 @@ import com.fasterxml.jackson.annotation.JsonIncludeProperties;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.validation.constraints.*;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import org.springframework.hateoas.server.core.Relation;
 import uz.pdp.springbootecommerce.utils.AppConstant;
 
@@ -18,11 +15,10 @@ import java.time.LocalDateTime;
 
 @Builder
 @AllArgsConstructor
-@NoArgsConstructor
 @Data
+@RequiredArgsConstructor
 @Relation(itemRelation = "customer", collectionRelation = "customers")
 public class CustomerDto implements Serializable {
-
     @Serial
     private static final long serialVersionUID = -4970632778733952870L;
 
@@ -68,5 +64,4 @@ public class CustomerDto implements Serializable {
 
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createdAt;
-
 }

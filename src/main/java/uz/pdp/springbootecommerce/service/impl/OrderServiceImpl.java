@@ -5,22 +5,26 @@ import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.hateoas.EntityModel;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import uz.pdp.springbootecommerce.controllers.OrderController;
+import uz.pdp.springbootecommerce.controllers.OrderItemController;
 import uz.pdp.springbootecommerce.dtos.OrderDto;
-import uz.pdp.springbootecommerce.entities.Address;
-import uz.pdp.springbootecommerce.entities.Customer;
-import uz.pdp.springbootecommerce.entities.Order;
-import uz.pdp.springbootecommerce.entities.OrderItem;
+import uz.pdp.springbootecommerce.entities.*;
 import uz.pdp.springbootecommerce.exceptions.ResourceNotFoundException;
 import uz.pdp.springbootecommerce.repo.CustomerRepo;
 import uz.pdp.springbootecommerce.repo.OrderItemRepo;
 import uz.pdp.springbootecommerce.repo.OrderRepo;
 import uz.pdp.springbootecommerce.service.interfaces.OrderService;
-
 import java.util.List;
 import java.util.Map;
 
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
+import static uz.pdp.springbootecommerce.utils.AppConstant.OrderItem.ORDER_ITEMS;
 import static uz.pdp.springbootecommerce.utils.AppConstant.RELATIONS.CUSTOMER;
 import static uz.pdp.springbootecommerce.utils.AppConstant.RELATIONS.ORDER;
 
@@ -35,10 +39,11 @@ public class OrderServiceImpl implements OrderService {
     private final ModelMapper modelMapper;
 
     @Override
-    public OrderDto createOrder(OrderDto orderDto) throws IllegalArgumentException {
+    public OrderDto createOrder(OrderDto orderDto, User user) throws IllegalArgumentException {
         if (orderDto == null) throw new IllegalArgumentException("Order DTO cannot be null");
-
-        Order savedOrder = this.orderRepo.save(dtoToOrder(orderDto));
+        Order order = dtoToOrder(orderDto);
+        order.setCustomer(customerRepo.findByUser_UserId(user.getUserId()));
+        Order savedOrder = this.orderRepo.save(order);
         return orderToDto(savedOrder);
     }
 
@@ -147,6 +152,14 @@ public class OrderServiceImpl implements OrderService {
 
     private Order dtoToOrder(OrderDto orderDto) {
         return this.modelMapper.map(orderDto, Order.class);
+    }
+
+    public ResponseEntity<Page<EntityModel<OrderDto>>> getEntityModelPage(Page<OrderDto> orderDtoPage) {
+        Page<EntityModel<OrderDto>> entityModelPage = orderDtoPage.map(orderDto -> EntityModel.of(
+                orderDto,
+                linkTo(methodOn(OrderController.class).getOrder(orderDto.getOrderId())).withSelfRel(),
+                linkTo(methodOn(OrderItemController.class).getAllOrderItems(orderDto.getOrderId())).withRel(String.valueOf(ORDER_ITEMS))));
+        return new ResponseEntity<>(entityModelPage, HttpStatus.OK);
     }
 
 }

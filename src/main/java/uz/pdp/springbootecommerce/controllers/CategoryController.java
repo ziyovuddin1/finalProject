@@ -80,9 +80,9 @@ public class CategoryController {
         if (category == null) {
             return ResponseEntity.notFound().build();
         } else {
-            Link selfLink = (Link) linkTo(CategoryController.class).slash(category.getCategoryId()).withSelfRel();
-            Link allCategoriesLink = (Link) linkTo(CategoryController.class).slash("all").withRel(CATEGORIES.getValue());
-            return ResponseEntity.ok(EntityModel.of(category, (org.springframework.hateoas.Link) selfLink, (org.springframework.hateoas.Link) allCategoriesLink));
+            Link selfLink = linkTo(CategoryController.class).slash(category.getCategoryId()).withSelfRel();
+            Link allCategoriesLink = linkTo(CategoryController.class).slash("all").withRel(CATEGORIES.getValue());
+            return ResponseEntity.ok(EntityModel.of(category, selfLink, allCategoriesLink));
         }
     }
 
