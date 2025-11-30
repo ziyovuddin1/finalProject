@@ -152,6 +152,13 @@ public class ProductServiceImpl implements ProductService {
         return productToDto(product);
     }
 
+    @Override
+    public List<ProductDto> getProductsByCategory(Long categoryId) {
+        return this.productRepo.findByCategoryCategoryId(categoryId)
+                .stream()
+                .map(this::productToDto)
+                .toList();
+    }
 
     private Product dtoToProduct(ProductDto productDto){
         return this.modelMapper.map(productDto, Product.class);

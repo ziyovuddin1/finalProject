@@ -41,7 +41,7 @@ public class CategoryDto implements Serializable {
     private Category parentCategory;
     
     @NotNull(message = "Category should be either active or non-active")
-    private boolean active;
+    private Boolean active;
 
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss:mm")
     private LocalDateTime createdAt;

@@ -31,4 +31,6 @@ public interface ProductService {
     Product productDtoToEntity(ProductDto productDto);
 
     ProductDto productEntityToDto(Product product);
+
+    List<ProductDto> getProductsByCategory(Long categoryId);
 }
