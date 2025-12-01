@@ -5,6 +5,7 @@ import uz.pdp.springbootecommerce.dtos.CategoryDto;
 import uz.pdp.springbootecommerce.entities.Category;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface CategoryService {
 
@@ -29,5 +30,5 @@ public interface CategoryService {
     CategoryDto convertToDto(Category category);
 
     Category convertToEntity(CategoryDto categoryDto);
-
+    Optional<Category> findByName(String s);
 }

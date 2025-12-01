@@ -6,10 +6,8 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.validation.constraints.*;
 import lombok.*;
-import org.springframework.hateoas.server.core.Relation;
 import uz.pdp.springbootecommerce.utils.AppConstant;
 
-import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
@@ -17,16 +15,11 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Data
 @RequiredArgsConstructor
-@Relation(itemRelation = "customer", collectionRelation = "customers")
 public class CustomerDto implements Serializable {
-    @Serial
-    private static final long serialVersionUID = -4970632778733952870L;
-
     private long customerId;
 
     @NotBlank(message = "First name is required")
     @Size(
-            min = 3,
             max = 20,
             message = "First name must be between minimum of 3 characters and maximum of 20 characters"
     )
@@ -34,7 +27,6 @@ public class CustomerDto implements Serializable {
 
     @NotBlank(message = "Last name is required")
     @Size(
-            min = 3,
             max = 20,
             message = "Last name must be between minimum of 3 characters " +
                     "and maximum of 20 characters"

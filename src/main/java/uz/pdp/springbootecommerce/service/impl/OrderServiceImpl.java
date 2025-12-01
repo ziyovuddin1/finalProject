@@ -5,7 +5,6 @@ import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-import org.springframework.hateoas.EntityModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -22,8 +21,6 @@ import uz.pdp.springbootecommerce.service.interfaces.OrderService;
 import java.util.List;
 import java.util.Map;
 
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 import static uz.pdp.springbootecommerce.utils.AppConstant.OrderItem.ORDER_ITEMS;
 import static uz.pdp.springbootecommerce.utils.AppConstant.RELATIONS.CUSTOMER;
 import static uz.pdp.springbootecommerce.utils.AppConstant.RELATIONS.ORDER;
@@ -152,14 +149,6 @@ public class OrderServiceImpl implements OrderService {
 
     private Order dtoToOrder(OrderDto orderDto) {
         return this.modelMapper.map(orderDto, Order.class);
-    }
-
-    public ResponseEntity<Page<EntityModel<OrderDto>>> getEntityModelPage(Page<OrderDto> orderDtoPage) {
-        Page<EntityModel<OrderDto>> entityModelPage = orderDtoPage.map(orderDto -> EntityModel.of(
-                orderDto,
-                linkTo(methodOn(OrderController.class).getOrder(orderDto.getOrderId())).withSelfRel(),
-                linkTo(methodOn(OrderItemController.class).getAllOrderItems(orderDto.getOrderId())).withRel(String.valueOf(ORDER_ITEMS))));
-        return new ResponseEntity<>(entityModelPage, HttpStatus.OK);
     }
 
 }

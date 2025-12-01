@@ -10,10 +10,10 @@ public interface ShoppingCartItemService {
     ShoppingCartItemDto createShoppingCartItem(ShoppingCartItemDto shoppingCartItemDto);
     List<ShoppingCartItemDto> createShoppingCartWithAllItems(List<ShoppingCartItemDto> shoppingCartItemDtos);
     ShoppingCartItemDto updateShoppingCartItem(ShoppingCartItemDto shoppingCartItemDto);
-    void deleteShoppingCartItem(long cartItemId);
-    void deleteAllShoppingCartItems(long cartId);
-    ShoppingCartItemDto getShoppingCartItem(long cartItemId);
-    List<ShoppingCartItemDto> getAllShoppingCartItems(long cartId);
+    void deleteShoppingCartItem(Long cartItemId);
+    void deleteAllShoppingCartItems(Long cartId);
+    ShoppingCartItemDto getShoppingCartItem(Long cartItemId);
+    List<ShoppingCartItemDto> getAllShoppingCartItems(Long cartId);
     ShoppingCartItem convertToShoppingCartItem(ShoppingCartItemDto shoppingCartItemDto);
     ShoppingCartItemDto convertToShoppingCartItemDto(ShoppingCartItem shoppingCartItem);
 }

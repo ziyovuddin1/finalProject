@@ -11,13 +11,10 @@ import java.time.LocalDateTime;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-@Table(name = "reset_token")
 public class PasswordResetToken {
-
     @Id
-    @Column(updatable = false)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "reset_token_seq")
-    @SequenceGenerator(name = "reset_token_seq", allocationSize = 1)
+    @Column
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(nullable = false, unique = true)

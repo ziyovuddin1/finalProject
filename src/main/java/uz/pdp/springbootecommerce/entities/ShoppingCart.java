@@ -18,36 +18,34 @@ import java.util.List;
 @Builder
 @Validated
 @Entity
-@Table(name = "cart")
 public class ShoppingCart {
 
     @Id
     @Column(updatable = false)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "cart_seq")
-    @SequenceGenerator(name = "cart_seq", allocationSize = 0)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long cartId;
 
     @OneToOne(optional = false)
-    @JoinColumn(name = "customer_id", nullable = false, unique = true)
+    @JoinColumn(nullable = false, unique = true)
     @JsonIgnore
     private Customer customer;
 
     @OneToMany(cascade = CascadeType.ALL, mappedBy = "shoppingCart", fetch = FetchType.LAZY)
     private List<ShoppingCartItem> shoppingCartItems;
 
-    @Column(name = "total", nullable = false)
+    @Column(nullable = false)
     @Min(value = 0, message = "Total must be greater than or equal to 0")
     private double total;
 
-    @Column(name = "discount")
+    @Column
     @Min(value = 0, message = "Discount must not be negative")
     private double discount;
 
-    @Column(name = "create_dt", nullable = false, updatable = false)
+    @Column(nullable = false, updatable = false)
     @CreationTimestamp
     private LocalDateTime createdAt;
 
-    @Column(name = "update_dt")
+    @Column
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 

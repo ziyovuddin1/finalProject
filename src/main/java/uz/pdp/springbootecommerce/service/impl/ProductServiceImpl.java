@@ -41,12 +41,6 @@ public class ProductServiceImpl implements ProductService {
                         )
                 )
         );
-        product.setSku(product.getCategory().getName().substring(0, 3)
-                .concat("-")
-                .concat(product.getName().substring(0, 5).replace(" ", "X"))
-                .concat("-")
-                .concat(product.getDesc().substring(0, 3).replace(" ", "X"))
-        );
 
         Product addedProduct = this.productRepo.save(product);
 
@@ -61,7 +55,7 @@ public class ProductServiceImpl implements ProductService {
                         PRODUCT.getValue(), "id" , productId));
         productInDB.setName(product.getName());
         productInDB.setImage(product.getImage());
-        productInDB.setDesc(product.getDesc());
+        productInDB.setDescription(product.getDescription());
         productInDB.setPrice(product.getPrice());
         productInDB.setQtyInStock(product.getQtyInStock());
         Optional<Category> categoryOptional = categoryRepo.findById(product.getCategory().getCategoryId());
@@ -113,7 +107,7 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public List<ProductDto> getProductsByNameOrDesc(int page, int size, String searchKey) {
         PageRequest pageRequest = PageRequest.of(page, size);
-        return this.productRepo.findByNameIsContainingIgnoreCaseOrDescContainingIgnoreCase(searchKey, searchKey, pageRequest)
+        return this.productRepo.findByNameIsContainingIgnoreCaseOrDescriptionContainingIgnoreCase(searchKey, searchKey, pageRequest)
                 .stream()
                 .map(this::productToDto)
                 .toList();

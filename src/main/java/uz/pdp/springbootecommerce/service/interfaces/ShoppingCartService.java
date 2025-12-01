@@ -9,7 +9,7 @@ public interface ShoppingCartService {
     ShoppingCart createCart(ShoppingCartDto shoppingCartDto);
     ShoppingCartDto createCartWithItems(ShoppingCartDto shoppingCartDto);
     ShoppingCartDto addOrUpdateItemInCart(ShoppingCartItemDto shoppingCartItemDto);
-    ShoppingCartDto getCart(long customerId);
-    void deleteCart(long customerId);
+    ShoppingCartDto getCart(Long customerId);
+    void deleteCart(Long customerId);
     ShoppingCart convertToShoppingCart(ShoppingCartDto shoppingCartDto);
 }

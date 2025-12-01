@@ -9,9 +9,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.hateoas.server.core.Relation;
 
-import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
@@ -19,18 +17,11 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 @Data
-@Relation(itemRelation = "product", collectionRelation = "products")
 public final class ProductDto implements Serializable {
-//
-//    @Serial
-//    private static final long serialVersionUID = 2079394134035966353L;
-
     private long productId;
 
-    @NotNull(message = "Product name is required")
     @NotBlank(message = "Product name cannot be blank")
     @Size(
-            min = 3,
             max = 100,
             message = "Product name must be between minimum of 3 characters and maximum of 100 characters"
     )
@@ -38,9 +29,8 @@ public final class ProductDto implements Serializable {
 
     @NotNull(message = "Product image is required")
     @NotBlank(message = "Product image cannot be blank")
-    private String image;
+    private byte[] image;
 
-    @NotNull(message = "Product description is required")
     @NotBlank(message = "Product description cannot be blank")
     @Size(max = 1000, message = "Product description cannot be longer than 1000 characters")
     private String desc;

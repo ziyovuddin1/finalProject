@@ -1,7 +1,6 @@
 package uz.pdp.springbootecommerce.service.impl;
 
 import lombok.AllArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uz.pdp.springbootecommerce.dtos.ProductDto;
@@ -104,7 +103,7 @@ public class ShoppingCartItemServiceImpl implements ShoppingCartItemService {
     }
 
     @Override
-    public void deleteShoppingCartItem(long cartItemId) {
+    public void deleteShoppingCartItem(Long cartItemId) {
         this.shoppingCartItemRepo.findById(cartItemId)
                 .ifPresentOrElse(orderItem -> {
                     orderItem.getShoppingCart().getShoppingCartItems().remove(orderItem);
@@ -117,7 +116,7 @@ public class ShoppingCartItemServiceImpl implements ShoppingCartItemService {
     }
 
     @Override
-    public void deleteAllShoppingCartItems(long cartId) {
+    public void deleteAllShoppingCartItems(Long cartId) {
         shoppingCartItemRepo.deleteAllByShoppingCartCartId(cartId);
         shoppingCartRepo.findById(cartId)
                 .ifPresentOrElse(
@@ -138,7 +137,7 @@ public class ShoppingCartItemServiceImpl implements ShoppingCartItemService {
 
     @Override
     @Transactional(readOnly = true)
-    public ShoppingCartItemDto getShoppingCartItem(long cartItemId) {
+    public ShoppingCartItemDto getShoppingCartItem(Long cartItemId) {
         return shoppingCartItemRepo.findById(cartItemId)
                 .map(this::shoppingCartItemToDto)
                 .orElseThrow(() -> new ResourceNotFoundException(
@@ -150,7 +149,7 @@ public class ShoppingCartItemServiceImpl implements ShoppingCartItemService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ShoppingCartItemDto> getAllShoppingCartItems(long cartId) {
+    public List<ShoppingCartItemDto> getAllShoppingCartItems(Long cartId) {
         return shoppingCartItemRepo.findAllByShoppingCartCartId(cartId)
                 .stream()
                 .map(this::shoppingCartItemToDto)

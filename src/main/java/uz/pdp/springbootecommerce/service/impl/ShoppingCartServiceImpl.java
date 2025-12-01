@@ -88,7 +88,7 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
     }
 
     @Override
-    public void deleteCart(long customerId) {
+    public void deleteCart(Long customerId) {
         try{
             shoppingCartRepo.deleteByCustomer_CustomerId(customerId);
         } catch (Exception e) {
@@ -98,7 +98,7 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
 
     @Override
     @Transactional(readOnly = true)
-    public ShoppingCartDto getCart(long customerId) {
+    public ShoppingCartDto getCart(Long customerId) {
         Customer customer = customerRepo.findById(customerId)
                 .orElseThrow(() -> new ResourceNotFoundException(CUSTOMER.getValue(), "customerId", customerId));
         ShoppingCart shoppingCart = Optional.ofNullable(customer.getShoppingCart())

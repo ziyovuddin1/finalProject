@@ -7,10 +7,8 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.hateoas.server.core.Relation;
 import uz.pdp.springbootecommerce.utils.AppConstant;
 
-import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
@@ -18,17 +16,11 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 @Data
-@Relation(itemRelation = "customer", collectionRelation = "customers")
 public class NewCustomerDto implements Serializable {
-
-    @Serial
-    private static final long serialVersionUID = -4970632778733952870L;
-
     private long customerId;
 
     @NotBlank(message = "First name is required")
     @Size(
-            min = 3,
             max = 20,
             message = "First name must be between minimum of 3 characters and maximum of 20 characters"
     )
@@ -36,7 +28,6 @@ public class NewCustomerDto implements Serializable {
 
     @NotBlank(message = "Last name is required")
     @Size(
-            min = 3,
             max = 20,
             message = "Last name must be between minimum of 3 characters " +
                     "and maximum of 20 characters"
@@ -51,7 +42,6 @@ public class NewCustomerDto implements Serializable {
 
     @NotBlank(message = "Password cannot be blank")
     @Size(
-            min = 3,
             max = 20,
             message = "Password must be between minimum of 3 characters " +
                     "and maximum of 20 characters"

@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
-import org.springframework.validation.annotation.Validated;
+import org.springframework.data.annotation.CreatedBy;
 
 import java.time.LocalDateTime;
 
@@ -16,68 +16,50 @@ import java.time.LocalDateTime;
 @Builder
 @Getter
 @Setter
-@Validated
 @Entity
-@Table(
-        name = "product",
-        indexes = {
-                @Index(name = "product_name_idx", columnList = "name"),
-                @Index(name = "product_desc_idx", columnList = "desc"),
-                @Index(name = "product_name_desc_idx", columnList = "name, desc"),
-                @Index(name = "product_category_idx", columnList = "category_id")
-        }
-)
 public class Product {
-
     @Id
-    @Column(name = "product_id" , updatable = false)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "product_seq")
-    @SequenceGenerator(name = "product_seq", allocationSize = 0)
-    private long productId;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long productId;
 
-    @NotNull(message = "Product name cannot be null")
     @NotBlank(message = "Product name cannot be blank")
-    @Column(name = "name", nullable = false)
+    @Column(nullable = false, length = 1000)
     private String name;
 
-    @NotNull(message = "Product image cannot be null")
-    @NotBlank(message = "Product image cannot be blank")
-    @Column(name = "image", nullable = false)
-    private String image;
+    @Lob
+    @Column
+    @Basic(fetch = FetchType.EAGER)
+    private byte[] image;
 
-    @NotNull(message = "Product SKU cannot be null")
-    @NotBlank(message = "Product SKU cannot be blank")
-    @Column(name = "SKU", nullable = false, unique = true)
-    private String sku;
+    @Column(length = 1000)
+    private String description;
 
-    @Column(name = "desc", length = 1000)
-    private String desc;
-
-    @Column(name = "price", nullable = false)
+    @Column(nullable = false)
     @NotNull(message = "Product price cannot be null")
     @Min(value = 0, message = "Product price must be greater than 0")
     private double price;
 
-    @Column(name = "discount")
+    @Column
     @Min(value = 0, message = "Discount must not be negative")
     private double discount;
 
-    @Column(name = "qtyInStock")
+    @Column
     @Min(value = 0, message = "Quantity in stock must be greater than 0")
     private int qtyInStock;
 
     @ManyToOne(optional = false)
-    @JoinColumn(name = "category_id", nullable = false)
+    @JoinColumn(nullable = false)
     private Category category;
 
-    @Column(name = "create_dt", nullable = false, updatable = false)
+    @Column(nullable = false, updatable = false)
     @CreationTimestamp
     private LocalDateTime createdAt;
 
-    @Column(name = "update_dt")
+    @Column
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
-    @Column(name = "created_by", nullable = false)
-    private long createdBy;
+    @CreatedBy
+    @Column(nullable = false, updatable = false)
+    private Long createdBy;
 }

@@ -23,35 +23,32 @@ import java.util.List;
 @Getter
 @Setter
 @Validated
-@Entity
-@Table(name = "users")
+@Entity(name = "users")
 public class User implements UserDetails {
-
     @Id
     @Column(updatable = false)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "user_seq")
-    @SequenceGenerator(name = "user_seq", allocationSize = 0)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long userId;
 
     @Email
     @NotBlank
-    @Column(name = "email", nullable = false, unique = true)
+    @Column(nullable = false, unique = true)
     private String email;
 
     @NotBlank
-    @Column(name = "password", nullable = false)
+    @Column(nullable = false)
     private String password;
 
     @NotNull(message = "Role is required")
     @Enumerated(EnumType.STRING)
-    @Column(name = "role", length = 10, nullable = false)
+    @Column(length = 10, nullable = false)
     private AppConstant.Role role;
 
-    @Column(name = "create_dt", nullable = false, updatable = false)
+    @Column(nullable = false, updatable = false)
     @CreationTimestamp
     private LocalDateTime createdAt;
 
-    @Column(name = "update_dt", nullable = false)
+    @Column(nullable = false)
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 

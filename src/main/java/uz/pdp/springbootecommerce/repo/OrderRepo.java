@@ -18,10 +18,15 @@ public interface OrderRepo extends JpaRepository<Order, Long> {
     Double getTotalIncome();
 
     @Query(
-            value = "SELECT TO_CHAR(o.create_dt, 'YYYY-MM') AS date, SUM(o.total) AS income " +
-                    "FROM \"order\" o GROUP BY TO_CHAR(o.create_dt, 'YYYY-MM') " +
-                    "ORDER BY date"
-            , nativeQuery = true
+            value = """
+                SELECT 
+                    TO_CHAR(o.created_at, 'YYYY-MM') AS date,
+                    SUM(o.total) AS income
+                FROM "order" o
+                GROUP BY TO_CHAR(o.created_at, 'YYYY-MM')
+                ORDER BY date 
+            """,
+            nativeQuery = true
     )
     List<Map<String, Double>> getTotalIncomeByMonth();
 }

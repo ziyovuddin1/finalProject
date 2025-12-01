@@ -1,10 +1,12 @@
 package uz.pdp.springbootecommerce.utils;
 
 import lombok.NonNull;
+import lombok.SneakyThrows;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationListener;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,6 +15,8 @@ import uz.pdp.springbootecommerce.entities.*;
 import uz.pdp.springbootecommerce.repo.*;
 import uz.pdp.springbootecommerce.service.interfaces.CustomerService;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.Arrays;
 
 @Component
@@ -51,6 +55,7 @@ public class ApplicationInitializer implements ApplicationListener<ApplicationRe
         this.adminPassword = adminPassword;
     }
 
+    @SneakyThrows
     @Override
     public void onApplicationEvent(@NonNull ApplicationReadyEvent event) {
         insertAdminUser();
@@ -81,7 +86,7 @@ public class ApplicationInitializer implements ApplicationListener<ApplicationRe
 
 
     @Transactional
-    public void insertInitialData() {
+    public void insertInitialData() throws IOException {
         // ===== USERS =====
         if (userRepo.count() == 1) { // faqat admin saqlangani uchun
             User user1 = User.builder()
@@ -137,51 +142,154 @@ public class ApplicationInitializer implements ApplicationListener<ApplicationRe
 
         // ===== CATEGORIES =====
         if (categoryRepo.count() == 0) {
-            Category cat1 = Category.builder().name("Electronics").active(true).build();
-            Category cat2 = Category.builder().name("Clothing").active(true).build();
-            Category cat3 = Category.builder().name("Books").active(true).build();
-            Category cat4 = Category.builder().name("Toys").active(true).build();
-            Category cat5 = Category.builder().name("Home").active(true).build();
-            categoryRepo.saveAll(Arrays.asList(cat1, cat2, cat3, cat4, cat5));
-            System.out.println("Sample categories created");
-        }
+            byte[] imageByte1, imageByte2, imageByte3, imageByte4, imageByte5;
 
+            try (InputStream is1 = new ClassPathResource("static/finalproject/Electronics.jpeg").getInputStream();
+                 InputStream is2 = new ClassPathResource("static/finalproject/Balls.jpeg").getInputStream();
+                 InputStream is3 = new ClassPathResource("static/finalproject/Laptops.jpeg").getInputStream();
+                 InputStream is4 = new ClassPathResource("static/finalproject/Dolls.jpeg").getInputStream();
+                 InputStream is5 = new ClassPathResource("static/finalproject/Smartphones.jpeg").getInputStream()) {
+
+                imageByte1 = is1.readAllBytes();
+                imageByte2 = is2.readAllBytes();
+                imageByte3 = is3.readAllBytes();
+                imageByte4 = is4.readAllBytes();
+                imageByte5 = is5.readAllBytes();
+
+                Category cat1 = Category.builder()
+                        .name("Electronics")
+                        .active(true)
+                        .description("Electronics nimadir")
+                        .image(imageByte1)
+                        .build();
+                Category cat2 = Category.builder()
+                        .name("Balls")
+                        .active(true)
+                        .description("Balls nimadir")
+                        .image(imageByte2)
+                        .build();
+                Category cat3 = Category.builder()
+                        .name("Laptops")
+                        .active(true)
+                        .description("Laptops nimadir")
+                        .image(imageByte3)
+                        .build();
+                Category cat4 = Category.builder()
+                        .name("Dolls")
+                        .active(true)
+                        .description("Dolls nimadir")
+                        .image(imageByte4)
+                        .build();
+                Category cat5 = Category.builder()
+                        .name("Smartphones")
+                        .active(true)
+                        .description("Smartphones nimadir")
+                        .image(imageByte5)
+                        .build();
+                categoryRepo.saveAll(Arrays.asList(cat1, cat2, cat3, cat4, cat5));
+                System.out.println("Sample categories created");
+            }
+        }
         // ===== PRODUCTS =====
         if (productRepo.count() == 0) {
-            Category electronics = categoryRepo.findById(1L).get();
-            Category clothing = categoryRepo.findById(2L).get();
-            Category books = categoryRepo.findById(3L).get();
+                byte[] prodImg1, prodImg2, prodImg3, prodImg4, prodImg5;
+                try (InputStream is1 = new ClassPathResource("static/finalproject/Samsung phones.jpeg").getInputStream();
+                     InputStream is2 = new ClassPathResource("static/finalproject/Dell laptops.jpeg").getInputStream();
+                     InputStream is3 = new ClassPathResource("static/finalproject/Laptops.jpeg").getInputStream();
+                     InputStream is4 = new ClassPathResource("static/finalproject/Apple phones.jpeg").getInputStream();
+                     InputStream is5 = new ClassPathResource("static/finalproject/Baby dolls.jpeg").getInputStream()) {
 
-            Product p1 = Product.builder()
-                    .name("Smartphone").desc("Latest smartphone").price(699.99)
-                    .image("phone.jpg").sku("ELE-SMRT-001").category(electronics).createdBy(1L).build();
-            Product p2 = Product.builder()
-                    .name("Laptop").desc("High performance laptop").price(1299.99)
-                    .image("laptop.jpg").sku("ELE-LAPT-002").category(electronics).createdBy(1L).build();
-            Product p3 = Product.builder()
-                    .name("T-Shirt").desc("Comfortable t-shirt").price(19.99)
-                    .image("tshirt.jpg").sku("CLO-TSHI-003").category(clothing).createdBy(2L).build();
-            Product p4 = Product.builder()
-                    .name("Jeans").desc("Stylish jeans").price(49.99)
-                    .image("jeans.jpg").sku("CLO-JEAN-004").category(clothing).createdBy(2L).build();
-            Product p5 = Product.builder()
-                    .name("Java Book").desc("Learn Java from scratch").price(29.99)
-                    .image("java_book.jpg").sku("BOO-JAVA-005").category(books).createdBy(1L).build();
+                    prodImg1 = is1.readAllBytes();
+                    prodImg2 = is2.readAllBytes();
+                    prodImg3 = is3.readAllBytes();
+                    prodImg4 = is4.readAllBytes();
+                    prodImg5 = is5.readAllBytes();
 
-            productRepo.saveAll(Arrays.asList(p1, p2, p3, p4, p5));
-            System.out.println("Sample products created");
-        }
 
+                    Category category = categoryRepo.findByName("Electronics").
+                            orElseThrow(() -> new RuntimeException("Category not found"));
+
+
+                    Product p1 = Product.builder()
+                            .name("Smartphone")
+                            .description("Latesvsdvt").price(699.99)
+                            .image(prodImg1)
+                            .qtyInStock(10)
+                            .createdBy(1L)
+                            .category(category)
+                            .build();
+                    Product p2 = Product.builder()
+                            .name("Balls")
+                            .description("Latestvdzvcsd").price(123.99)
+                            .image(prodImg2)
+                            .qtyInStock(10)
+                            .createdBy(1L)
+                            .category(category)
+                            .build();
+                    Product p3 = Product.builder()
+                            .name("Laptops")
+                            .description("Latestuahckch").price(1200)
+                            .image(prodImg3)
+                            .qtyInStock(10)
+                            .createdBy(1L)
+                            .category(category)
+                            .build();
+                    Product p4 = Product.builder()
+                            .name("Smartphone")
+                            .description("Latest vsdvsvsmavdsvrtphone").price(1122)
+                            .image(prodImg4)
+                            .qtyInStock(10)
+                            .createdBy(1L)
+                            .category(category)
+                            .build();
+                    Product p5 = Product.builder()
+                            .name("Smartphone")
+                            .description("Latest svsvd").price(112)
+                            .image(prodImg5)
+                            .qtyInStock(10)
+                            .createdBy(1L)
+                            .category(category)
+                            .build();
+
+                    productRepo.saveAll(Arrays.asList(p1, p2, p3, p4, p5));
+                    System.out.println("Sample products created");
+                }
+            }
         // ===== ADDRESSES =====
         if (addressRepo.count() == 0) {
-            Address a1 = Address.builder().addLine1("123 Main St").city("New York").state("NY").country("USA").postalCode(10001).build();
-            Address a2 = Address.builder().addLine1("456 Park Ave").city("Los Angeles").state("CA").country("USA").postalCode(90001).build();
-            Address a3 = Address.builder().addLine1("789 Elm St").city("Chicago").state("IL").country("USA").postalCode(60007).build();
-            Address a4 = Address.builder().addLine1("321 Oak St").city("Houston").state("TX").country("USA").postalCode(77001).build();
-            Address a5 = Address.builder().addLine1("654 Pine St").city("Miami").state("FL").country("USA").postalCode(33101).build();
-            addressRepo.saveAll(Arrays.asList(a1, a2, a3, a4, a5));
-            System.out.println("Sample addresses created");
-        }
-    }
+                    Address a1 = Address.builder()
+                            .location("Samsung1")
+                            .city("Samsung1")
+                            .state("Samsung1")
+                            .country("Samsung1")
+                            .build();
+                    Address a2 = Address.builder()
+                            .location("Samsung2")
+                            .city("Samsung2")
+                            .state("Samsung2")
+                            .country("Samsung2")
+                            .build();
+                    Address a3 = Address.builder()
+                            .location("Samsung3")
+                            .city("Samsung3")
+                            .state("Samsung3")
+                            .country("Samsung3")
+                            .build();
+                    Address a4 = Address.builder()
+                            .location("Samsung4")
+                            .city("Samsung4")
+                            .state("Samsung4")
+                            .country("Samsung4")
+                            .build();
+                    Address a5 = Address.builder()
+                            .location("Samsung5")
+                            .city("Samsung5")
+                            .state("Samsung5")
+                            .country("Samsung5")
+                            .build();
+                    addressRepo.saveAll(Arrays.asList(a1, a2, a3, a4, a5));
+                    System.out.println("Sample addresses created");
 
+                }
+    }
 }

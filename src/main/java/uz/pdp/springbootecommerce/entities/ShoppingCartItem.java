@@ -16,32 +16,30 @@ import java.time.LocalDateTime;
 @Setter
 @Validated
 @Entity
-@Table(name = "cart_item")
 public class ShoppingCartItem {
 
     @Id
-    @Column(name = "cart_item_id", updatable = false)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "cart_item_seq")
-    @SequenceGenerator(name = "cart_item_seq", allocationSize = 0)
+    @Column(updatable = false)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long cartItemId;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "product_id", nullable = false)
+    @JoinColumn(nullable = false)
     private Product product;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "cart_id", nullable = false)
+    @JoinColumn(nullable = false)
     private ShoppingCart shoppingCart;
 
-    @Column(name = "quantity", nullable = false)
+    @Column(nullable = false)
     @Min(value = 0, message = "Product quantity cannot be negative")
     private long quantity;
 
-    @Column(name = "create_dt", nullable = false, updatable = false)
+    @Column(nullable = false, updatable = false)
     @CreationTimestamp
     private LocalDateTime createdAt;
 
-    @Column(name = "update_dt")
+    @Column
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 

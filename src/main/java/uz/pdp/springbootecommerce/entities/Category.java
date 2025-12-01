@@ -1,58 +1,49 @@
 package uz.pdp.springbootecommerce.entities;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
-import org.springframework.validation.annotation.Validated;
 
-import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
 @Builder
-@Validated
-@Entity
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
 @Setter
-@JsonIgnoreProperties(ignoreUnknown=true)
-@Table(name = "category")
+@Entity
 public class Category implements Serializable {
-
-    @Serial
-    private static final long serialVersionUID = -5392075886775352349L;
-
     @Id
-    @Column(name = "category_id", updatable = false)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "category_seq")
-    @SequenceGenerator(name = "category_seq", allocationSize = 0)
-    private long categoryId;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long categoryId;
 
-    @Column(name = "name", nullable = false, length = 50)
+    @Column(nullable = false, length = 50)
     private String name;
 
-    @Column(name = "image")
-    private String image;
+    @Lob
+    @Column
+    @Basic(fetch = FetchType.EAGER)
+    private byte[] image;
 
-    @Column(name = "desc", length = 1000)
-    private String desc;
+    @Column(length = 1000)
+    private String description;
+
 
     @ManyToOne
-    @JoinColumn(name = "parent_category_id")
+    @JoinColumn(name = "parent_category_category_id")
     private Category parentCategory;
 
-    @Column(name = "active", nullable = false)
+    @Column(nullable = false)
     private boolean active;
 
-    @Column(name = "create_dt", nullable = false, updatable = false)
+    @Column
     @CreationTimestamp
     private LocalDateTime createdAt;
 
-    @Column(name = "update_dt", nullable = false)
+    @Column(nullable = false)
     @UpdateTimestamp
-    private LocalDateTime updatedAt;
+    private LocalDateTime updatedAt = LocalDateTime.now();
 
 }

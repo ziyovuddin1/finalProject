@@ -18,14 +18,9 @@ public class AppConstant {
         SHOPPING_CART("ShoppingCart"),
         SHOPPING_CARTS("ShoppingCarts"),
         SHOPPING_CART_ITEM("ShoppingCartItem"),
-        SHOPPING_CARTS_ITEMS("ShoppingCartItems"),
         ORDER("Order"),
-        ORDERS("Orders"),
         ORDER_DETAIL("Order Detail"),
-        ORDER_DETAILS("Order Details"),
-        USER("User"),
-        USERS("Users");
-
+        USER("User");
         private final String value;
 
     }
@@ -37,12 +32,7 @@ public class AppConstant {
         ORDER_PLACED("ORDER_PLACED"),
         ORDER_EXPIRED("ORDER_EXPIRED"),
         ORDER_CANCELLED("ORDER_CANCELLED"),
-        ORDER_FAILED("ORDER_FAILED"),
-        ORDER_DISPATCHED("ORDER_DISPATCHED"),
-        ORDER_SHIPPED("ORDER_SHIPPED"),
-        ORDER_DELIVERED("ORDER_DELIVERED"),
-        ORDER_COMPLETED("ORDER_COMPLETED");
-
+        ORDER_FAILED("ORDER_FAILED");
         private final String name;
 
     }

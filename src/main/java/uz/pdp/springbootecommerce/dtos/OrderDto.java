@@ -8,10 +8,8 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.hateoas.server.core.Relation;
 import uz.pdp.springbootecommerce.utils.AppConstant;
 
-import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -20,22 +18,16 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 @Data
-@Relation(itemRelation = "order", collectionRelation = "orders")
 public class OrderDto implements Serializable {
-
-    @Serial
-    private static final long serialVersionUID = 4761708818033261120L;
-
     private long orderId;
 
     @NotNull(message = "Customer is required")
     private CustomerDto customer;
 
-    @NotNull(message = "Order details are required")
     @NotEmpty(message = "Order details should not be empty")
     private List<OrderItemDto> orderItems;
 
-//    @NotNull(message = "Address is required") TODO: Until Address is implemented in Order
+    @NotNull(message = "Address is required")
     private AddressDto address;
 
     @NotNull(message = "Total is required")

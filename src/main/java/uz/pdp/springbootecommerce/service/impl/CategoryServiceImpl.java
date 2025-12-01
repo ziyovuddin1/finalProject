@@ -2,9 +2,6 @@ package uz.pdp.springbootecommerce.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
-import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -17,6 +14,7 @@ import uz.pdp.springbootecommerce.repo.CategoryRepo;
 import uz.pdp.springbootecommerce.service.interfaces.CategoryService;
 
 import java.util.List;
+import java.util.Optional;
 
 import static uz.pdp.springbootecommerce.utils.AppConstant.RELATIONS.CATEGORY;
 
@@ -51,7 +49,7 @@ public class CategoryServiceImpl implements CategoryService {
         categoryInDB.setCategoryId(category.getCategoryId());
         categoryInDB.setName(category.getName());
         categoryInDB.setImage(category.getImage());
-        categoryInDB.setDesc(category.getDesc());
+        categoryInDB.setDescription(category.getDescription());
         if(category.getParentCategory() !=  null) {
             Category parentCategory = categoryRepo.findById(category.getParentCategory().getCategoryId())
                     .orElseThrow(() -> new ResourceNotFoundException(
@@ -128,6 +126,12 @@ public class CategoryServiceImpl implements CategoryService {
     @Override
     public Category convertToEntity(CategoryDto categoryDto) {
         return dtoToCategory(categoryDto);
+    }
+
+    @Override
+    public Optional<Category> findByName(String name) {
+        return Optional.ofNullable(categoryRepo.findByName(name)
+                .orElseThrow(() -> new RuntimeException("Category not found: " + name)));
     }
 
     private Category dtoToCategory(CategoryDto categoryDto){
