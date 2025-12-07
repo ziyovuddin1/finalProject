@@ -1,5 +1,7 @@
 package uz.pdp.springbootecommerce.dtos;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.AllArgsConstructor;
@@ -14,17 +16,17 @@ import java.io.Serializable;
 @NoArgsConstructor
 @Data
 public class ShoppingCartItemDto implements Serializable {
-    private long cartItemId;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private Long cartItemId;
 
     @NotNull(message = "Product is required")
+    @JsonIgnoreProperties({"name", "image", "description", "price", "discount", "qtyInStock", "categoryId", "createdBy"})
     private ProductDto product;
 
-    @NotNull(message = "Cart id is required")
-    @Positive(message = "Cart id must be greater than 0")
-    private long cartId;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private Long cartId;
 
     @NotNull(message = "Product quantity is required")
     @Positive(message = "Product quantity must be greater than 0")
-    private long quantity;
-
+    private Long quantity;
 }

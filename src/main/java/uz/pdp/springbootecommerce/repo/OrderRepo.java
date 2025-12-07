@@ -4,6 +4,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import uz.pdp.springbootecommerce.entities.Order;
 
 import java.util.List;
@@ -29,4 +30,11 @@ public interface OrderRepo extends JpaRepository<Order, Long> {
             nativeQuery = true
     )
     List<Map<String, Double>> getTotalIncomeByMonth();
+
+    @Query("SELECT o FROM orders o " +
+            "LEFT JOIN FETCH o.orderItems " +
+            "LEFT JOIN FETCH o.address " +
+            "WHERE o.customer.customerId = :customerId")
+    List<Order> findAllWithItemsAndAddressByCustomerId(@Param("customerId") Long customerId);
+
 }

@@ -1,5 +1,9 @@
 package uz.pdp.springbootecommerce.dtos;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.OneToMany;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -7,6 +11,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import uz.pdp.springbootecommerce.entities.ShoppingCartItem;
 
 import java.io.Serializable;
 import java.util.List;
@@ -16,11 +21,11 @@ import java.util.List;
 @NoArgsConstructor
 @Data
 public class ShoppingCartDto implements Serializable {
-    private long cartId;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private Long cartId;
 
-    @NotNull(message = "Customer id is required")
-    @Positive(message = "Customer id must be greater than or equal to 1")
-    private long customerId;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private Long customerId;
 
     @NotNull(message = "Total is required")
     @PositiveOrZero(message = "Total cannot be negative")
@@ -30,6 +35,7 @@ public class ShoppingCartDto implements Serializable {
     @PositiveOrZero(message = "Discount cannot be negative")
     private double discount;
 
+    @OneToMany(mappedBy = "shoppingCart", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ShoppingCartItemDto> shoppingCartItems;
 
 }

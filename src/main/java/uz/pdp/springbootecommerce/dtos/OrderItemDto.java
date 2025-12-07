@@ -1,5 +1,7 @@
 package uz.pdp.springbootecommerce.dtos;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.AllArgsConstructor;
@@ -11,11 +13,13 @@ import java.io.Serializable;
 @NoArgsConstructor
 @Data
 public class OrderItemDto implements Serializable {
-    private long orderItemId;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private Long orderItemId;
 
-    private long orderId;
+    private Long orderId;
 
     @NotNull(message = "Product is required")
+    @JsonIgnoreProperties({"name", "image", "description", "price", "discount", "qtyInStock", "categoryId", "createdBy"})
     private ProductDto product;
 
     @NotNull(message = "Product quantity is required")

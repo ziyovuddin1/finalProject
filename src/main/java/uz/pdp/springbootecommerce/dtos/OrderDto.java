@@ -1,6 +1,8 @@
 package uz.pdp.springbootecommerce.dtos;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -11,7 +13,6 @@ import lombok.NoArgsConstructor;
 import uz.pdp.springbootecommerce.utils.AppConstant;
 
 import java.io.Serializable;
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Builder
@@ -19,12 +20,14 @@ import java.util.List;
 @NoArgsConstructor
 @Data
 public class OrderDto implements Serializable {
-    private long orderId;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private Long orderId;
 
     @NotNull(message = "Customer is required")
     private CustomerDto customer;
 
     @NotEmpty(message = "Order details should not be empty")
+    @JsonIgnoreProperties({"orderId"})
     private List<OrderItemDto> orderItems;
 
     @NotNull(message = "Address is required")
@@ -34,12 +37,7 @@ public class OrderDto implements Serializable {
     @PositiveOrZero(message = "Total cannot be negative")
     private double total;
 
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Schema(example = "ORDER_CREATED")
     private AppConstant.OrderStatus orderStatus;
-
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    private LocalDateTime createdAt;
-
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    private LocalDateTime updatedAt;
-
 }

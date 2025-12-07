@@ -17,8 +17,6 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Data
 public class NewCustomerDto implements Serializable {
-    private long customerId;
-
     @NotBlank(message = "First name is required")
     @Size(
             max = 20,
@@ -56,12 +54,6 @@ public class NewCustomerDto implements Serializable {
             message = "Phone number must be a valid 10-digit number"
     )
     private String phoneNumber;
-
-    @JsonIncludeProperties({"cartId"})
-    private ShoppingCartDto shoppingCart;
-
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss")
-    private LocalDateTime createdAt;
 
     public AppConstant.Role getRole() {
         if (this.role != null) return this.role;

@@ -1,5 +1,6 @@
 package uz.pdp.springbootecommerce.service.interfaces;
 
+import jakarta.validation.constraints.Min;
 import org.springframework.data.domain.Page;
 import uz.pdp.springbootecommerce.dtos.ProductDto;
 import uz.pdp.springbootecommerce.entities.Product;
@@ -22,7 +23,7 @@ public interface ProductService {
 
     List<ProductDto> getProductsByNameOrDesc(int page, int size, String searchKey);
 
-    List<ProductDto> getAllProductsByCategory(long categoryId);
+    List<ProductDto> getAllProductsByCategory(Long categoryId);
 
     Page<ProductDto> getAllProductsByCategoryPerPage(long categoryId, int page, int size, String sortBy, String sortOrder);
 
@@ -33,4 +34,6 @@ public interface ProductService {
     ProductDto productEntityToDto(Product product);
 
     List<ProductDto> getProductsByCategory(Long categoryId);
+
+    void editProductCount(@Min(value = 0, message = "Product quantity cannot be negative") Long quantity, Long quantity1);
 }

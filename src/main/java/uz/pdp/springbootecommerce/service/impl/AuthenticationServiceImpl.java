@@ -4,12 +4,15 @@ import jakarta.mail.MessagingException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.server.ResponseStatusException;
 import org.thymeleaf.context.Context;
 import uz.pdp.springbootecommerce.dtos.AuthenticationRequest;
 import uz.pdp.springbootecommerce.dtos.AuthenticationResponse;
@@ -44,18 +47,33 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     private final UserRepo userRepo;
     private final EmailService emailService;
 
-    public AuthenticationResponse authenticate(
-            @RequestBody(required = false) AuthenticationRequest authRequest,
-            HttpServletRequest request
-    ) {
-        this.authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        authRequest.getEmail(),
-                        authRequest.getPassword()
-                )
-        );
+    public AuthenticationResponse authenticate(AuthenticationRequest authRequest, HttpServletRequest request) {
+        if (authRequest == null || authRequest.getEmail() == null || authRequest.getPassword() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email va password bo‘sh bo‘lishi mumkin emas");
+        }
+
+        try {
+            authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(
+                            authRequest.getEmail(),
+                            authRequest.getPassword()
+                    )
+            );
+        } catch (AuthenticationException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email yoki parol noto‘g‘ri");
+        }
+
         User savedUser = this.userService.getUserByEmail(authRequest.getEmail());
-        CustomerDto customerDto = this.customerService.getCustomerByEmail(authRequest.getEmail());
+
+        CustomerDto customerDto;
+        try {
+            customerDto = this.customerService.getCustomerByEmail(authRequest.getEmail());
+        } catch (ResourceNotFoundException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer topilmadi");
+        }
+
+        Long cartId = customerDto.getShoppingCart() != null ? customerDto.getShoppingCart().getCartId() : null;
+
         String jwtToken = this.jwtService.generateToken(savedUser);
 
         return AuthenticationResponse.builder()
@@ -65,7 +83,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 .customerId(customerDto.getCustomerId())
                 .email(customerDto.getEmail())
                 .role(customerDto.getRole())
-                .cartId(customerDto.getShoppingCart().getCartId())
+                .cartId(cartId)
                 .build();
     }
 
@@ -106,10 +124,13 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         PasswordResetToken resetToken = passwordResetTokenRepo.findByToken(token)
                 .orElseThrow(() -> new ResourceNotFoundException("PasswordResetToken", "token", token));
 
-        if (resetToken.getExpiryDate().isBefore(LocalDateTime.now())) return false;
+        if (resetToken.getExpiryDate().isBefore(LocalDateTime.now())) {
+            return false;
+        }
 
         User user = userRepo.findByEmailIgnoreCase(resetToken.getEmail())
                 .orElseThrow(() -> new ResourceNotFoundException("User", "email", resetToken.getEmail()));
+
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepo.save(user);
 
@@ -117,6 +138,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
         return true;
     }
+
 
 
     @Override

@@ -44,6 +44,9 @@ public class User implements UserDetails {
     @Column(length = 10, nullable = false)
     private AppConstant.Role role;
 
+    @Column(unique = true)
+    private Long tgUserId; // Telegram ID
+
     @Column(nullable = false, updatable = false)
     @CreationTimestamp
     private LocalDateTime createdAt;

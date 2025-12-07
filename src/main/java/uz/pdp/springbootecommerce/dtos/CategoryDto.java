@@ -1,8 +1,9 @@
 package uz.pdp.springbootecommerce.dtos;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -11,33 +12,28 @@ import lombok.NoArgsConstructor;
 import uz.pdp.springbootecommerce.entities.Category;
 
 import java.io.Serializable;
-import java.time.LocalDateTime;
 
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
 @Data
 public class CategoryDto implements Serializable {
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Long categoryId;
-    
+
     @NotBlank(message = "Category name cannot be blank")
     @Size(min = 3, max = 50, message = "Category name must be between 3 and 50 characters")
     private String name;
 
+    @Schema(example = "[12, 12]")
     private byte[] image;
-    
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private boolean active;
+
     @NotBlank(message = "Category cannot be blank")
-    private String desc;
+    private String description;
 
+    @JsonIgnoreProperties({"name", "description", "image", "parentCategory", "active", "createdAt", "updatedAt"})
     private Category parentCategory;
-    
-    @NotNull(message = "Category should be either active or non-active")
-    private Boolean active;
-
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss:mm")
-    private LocalDateTime createdAt;
-
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss:mm")
-    private LocalDateTime updatedAt;
-
 }

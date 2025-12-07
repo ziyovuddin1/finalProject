@@ -41,7 +41,8 @@ public class AppConstant {
     @Getter
     public enum Role {
         USER("ROLE_USER"),
-        ADMIN("ROLE_ADMIN");
+        ADMIN("ROLE_ADMIN"),
+        CUSTOMER("ROLE_CUSTOMER");
 
         private final String value;
     }

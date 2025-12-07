@@ -20,7 +20,7 @@ public class OrderItemController {
     private final OrderItemService orderItemService;
 
     @PostMapping
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('USER') or hasRole('ADMIN')")
     public ResponseEntity<OrderItemDto> createOrderItem(
             @PathVariable Long orderId,
             @RequestBody @Valid OrderItemDto orderItemDto
@@ -30,7 +30,7 @@ public class OrderItemController {
         return new ResponseEntity<>(orderItem, HttpStatus.CREATED);
     }
 
-    @PutMapping
+   /* @PutMapping
     @PreAuthorize("hasRole('ADMIN') or @orderSecurity.isOrderOwner(#orderId)")
     public ResponseEntity<OrderItemDto> updateOrderItem(
             @PathVariable Long orderId,
@@ -39,7 +39,7 @@ public class OrderItemController {
         orderItemDto.setOrderId(orderId);
         OrderItemDto orderItem = orderItemService.updateOrderItem(orderItemDto);
         return ResponseEntity.ok(orderItem);
-    }
+    }*/
 
     @DeleteMapping("/{orderItemId}")
     @PreAuthorize("hasRole('ADMIN') or @orderSecurity.isOrderOwner(#orderId)")

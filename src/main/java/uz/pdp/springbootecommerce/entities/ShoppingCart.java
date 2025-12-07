@@ -9,6 +9,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @AllArgsConstructor
@@ -30,8 +31,8 @@ public class ShoppingCart {
     @JsonIgnore
     private Customer customer;
 
-    @OneToMany(cascade = CascadeType.ALL, mappedBy = "shoppingCart", fetch = FetchType.LAZY)
-    private List<ShoppingCartItem> shoppingCartItems;
+    @OneToMany(mappedBy = "shoppingCart", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<ShoppingCartItem> shoppingCartItems = new ArrayList<>();
 
     @Column(nullable = false)
     @Min(value = 0, message = "Total must be greater than or equal to 0")
@@ -91,4 +92,14 @@ public class ShoppingCart {
                 '}';
     }
 
+    public List<ShoppingCartItem> getProducts() {
+        return  shoppingCartItems;
+    }
+
+    @PreRemove
+    private void preRemove() {
+        if (shoppingCartItems != null) {
+            shoppingCartItems.clear();
+        }
+    }
 }

@@ -13,10 +13,15 @@ import uz.pdp.springbootecommerce.service.interfaces.UserService;
 public class ProductSecurity {
 
     private final ProductService productService;
+    private final UserService userService;
 
     public boolean isProductOwner(Long productId) {
-        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+
+        uz.pdp.springbootecommerce.entities.User loggedUser = userService.getUserByEmail(email);
+
         ProductDto product = productService.getProductById(productId);
-        return product.getCreatedBy().equals(user.getUserId());
+
+        return product.getCreatedBy().equals(loggedUser.getUserId());
     }
 }

@@ -24,7 +24,6 @@ import java.util.List;
 @AllArgsConstructor
 public class ApplicationConfig {
     private final UserRepo userRepo;
-
     @Bean
     public ModelMapper modelMapper() {
         ModelMapper modelMapper = new ModelMapper();

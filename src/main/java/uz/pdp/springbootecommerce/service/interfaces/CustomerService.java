@@ -13,7 +13,7 @@ import java.util.List;
 public interface CustomerService {
 
     CustomerDto createCustomer(NewCustomerDto newCustomerDto);
-    CustomerDto updateCustomer(CustomerDto customerDto , Long customerId);
+    CustomerDto updateCustomer(NewCustomerDto customerDto , Long customerId);
     List<CustomerDto> getAllCustomers();
     Page<CustomerDto> getAllCustomersByPage(int page, int size, String sortBy, String sortOrder);
     CustomerDto getCustomerById(Long customerId);
@@ -21,10 +21,12 @@ public interface CustomerService {
     void deleteCustomer(Long customerId);
     User getUserForCustomer(Long customerId);
     Long getTotalCustomersCount();
-    Customer convertToCustomer(CustomerDto customerDto);
+    Customer convertToCustomer(NewCustomerDto customerDto);
     CustomerDto convertToCustomerDto(Customer customer);
 
     boolean existsByEmail(@NotBlank(message = "Email address is required") @Email(message = "Email address is not valid",
             regexp = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$"
     ) String email);
+
+    void save(Customer customer);
 }

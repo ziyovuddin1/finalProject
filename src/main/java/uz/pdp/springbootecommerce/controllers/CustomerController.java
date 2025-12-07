@@ -49,7 +49,7 @@ public class CustomerController {
     @PutMapping("/{customerId}")
     @PreAuthorize("hasRole('ADMIN') or @customerSecurity.isCustomerOwner(#customerId)")
     public ResponseEntity<CustomerDto> updateCustomer(
-            @Valid @RequestBody CustomerDto customerDto,
+            @Valid @RequestBody NewCustomerDto customerDto,
             @PathVariable Long customerId
     ) {
         CustomerDto updatedCustomer = this.customerService.updateCustomer(customerDto, customerId);
@@ -73,7 +73,7 @@ public class CustomerController {
 
 
     @GetMapping("/{customerId}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or @customerSecurity.isCustomerOwner(#customerId)")
     public ResponseEntity<CustomerDto> getCustomer(
             @PathVariable Long customerId
     ) {

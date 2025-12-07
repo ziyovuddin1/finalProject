@@ -35,7 +35,7 @@ public class Category implements Serializable {
     @JoinColumn(name = "parent_category_category_id")
     private Category parentCategory;
 
-    @Column(nullable = false)
+    @Column
     private boolean active;
 
     @Column

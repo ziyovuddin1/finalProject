@@ -1,7 +1,7 @@
 package uz.pdp.springbootecommerce.dtos;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIncludeProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.validation.constraints.*;
@@ -9,20 +9,20 @@ import lombok.*;
 import uz.pdp.springbootecommerce.utils.AppConstant;
 
 import java.io.Serializable;
-import java.time.LocalDateTime;
 
 @Builder
 @AllArgsConstructor
 @Data
 @RequiredArgsConstructor
 public class CustomerDto implements Serializable {
-    private long customerId;
+    private Long customerId;
 
     @NotBlank(message = "First name is required")
     @Size(
             max = 20,
             message = "First name must be between minimum of 3 characters and maximum of 20 characters"
     )
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String firstName;
 
     @NotBlank(message = "Last name is required")
@@ -41,6 +41,8 @@ public class CustomerDto implements Serializable {
 
     private String password;
 
+    private Long userId;
+
     @NotNull(message = "Phone number is required")
     @Pattern(
             regexp = "^(\\+?\\d{0,3}?[- ]?)\\d{10}$",
@@ -53,7 +55,4 @@ public class CustomerDto implements Serializable {
 
     @JsonIncludeProperties({"cartId"})
     private ShoppingCartDto shoppingCart;
-
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss")
-    private LocalDateTime createdAt;
 }

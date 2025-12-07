@@ -18,4 +18,7 @@ public interface CategoryRepo extends JpaRepository<Category, Long> {
 
     @Transactional(readOnly = true)
     Optional<Category> findByName(String name);
+
+    List<Category> findAllByParentCategory_CategoryId(Long parentId);
+
 }

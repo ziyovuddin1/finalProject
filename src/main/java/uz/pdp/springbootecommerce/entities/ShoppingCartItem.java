@@ -1,5 +1,6 @@
 package uz.pdp.springbootecommerce.entities;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Min;
 import lombok.*;
@@ -29,11 +30,12 @@ public class ShoppingCartItem {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(nullable = false)
+    @JsonIgnore
     private ShoppingCart shoppingCart;
 
     @Column(nullable = false)
     @Min(value = 0, message = "Product quantity cannot be negative")
-    private long quantity;
+    private Long quantity;
 
     @Column(nullable = false, updatable = false)
     @CreationTimestamp

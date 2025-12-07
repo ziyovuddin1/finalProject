@@ -6,6 +6,7 @@ import uz.pdp.springbootecommerce.entities.Category;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface CategoryService {
 
@@ -29,6 +30,7 @@ public interface CategoryService {
 
     CategoryDto convertToDto(Category category);
 
-    Category convertToEntity(CategoryDto categoryDto);
-    Optional<Category> findByName(String s);
+    List<Category> getCategoryByParentId(Long id);
+
+    List<CategoryDto> getCategoriesByParentId(Long parentCategoryId);
 }

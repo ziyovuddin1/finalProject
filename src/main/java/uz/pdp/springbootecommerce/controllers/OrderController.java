@@ -7,9 +7,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import uz.pdp.springbootecommerce.dtos.OrderDto;
 import uz.pdp.springbootecommerce.entities.User;
+import uz.pdp.springbootecommerce.repo.UserRepo;
 import uz.pdp.springbootecommerce.service.interfaces.OrderService;
 
 import java.util.List;
@@ -21,27 +24,46 @@ import java.util.Map;
 public class OrderController {
 
     private final OrderService orderService;
+    private final UserRepo userRepo;
 
     @PostMapping
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('USER') or hasRole('ADMIN')")
     public ResponseEntity<OrderDto> createOrder(
             @RequestBody @Valid OrderDto orderDto,
-            @AuthenticationPrincipal User user
+            @AuthenticationPrincipal UserDetails userDetails
     ) {
+        String email = userDetails.getUsername();
+        User user = userRepo.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
         OrderDto order = orderService.createOrder(orderDto, user);
-        return new ResponseEntity<>(order, HttpStatus.CREATED);
+        return ResponseEntity.status(HttpStatus.CREATED).body(order);
     }
 
-    @PutMapping("/{orderId}")
-    @PreAuthorize("hasRole('ADMIN') or @orderSecurity.isOrderOwner(#orderId)")
+
+
+    /*@PutMapping("/{orderId}")
+    @PreAuthorize("hasRole('USER') or hasRole('ADMIN')")
     public ResponseEntity<OrderDto> updateOrder(
-            @PathVariable long orderId,
-            @RequestBody @Valid OrderDto orderDto
+            @PathVariable Long orderId,
+            @RequestBody @Valid OrderDto orderDto,
+            @AuthenticationPrincipal UserDetails userDetails // UserDetails orqali olish
     ) {
+        // 1. User entity olish
+        String email = userDetails.getUsername();
+        User user = userRepo.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        // 2. DTO ga orderId o‘rnatish
         orderDto.setOrderId(orderId);
-        OrderDto order = orderService.updateOrder(orderDto);
-        return ResponseEntity.ok(order);
-    }
+
+        // 3. Service orqali update qilish
+        OrderDto updatedOrder = orderService.updateOrder(orderDto, user);
+
+        return ResponseEntity.ok(updatedOrder);
+    }*/
+
+
 
     @DeleteMapping("/{orderId}")
     @PreAuthorize("hasRole('ADMIN') or @orderSecurity.isOrderOwner(#orderId)")
@@ -90,17 +112,17 @@ public class OrderController {
         return ResponseEntity.ok(orderService.getTotalOrdersCount());
     }
 
-    @GetMapping("/income")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Long> getTotalIncome() {
-        return ResponseEntity.ok(orderService.getTotalIncome());
-    }
-
-    @GetMapping("/income-by-month")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<List<Map<String, Double>>> getTotalIncomeByMonth() {
-        return ResponseEntity.ok(orderService.getTotalIncomeByMonth());
-    }
+//    @GetMapping("/income")
+//    @PreAuthorize("hasRole('ADMIN')")
+//    public ResponseEntity<Long> getTotalIncome() {
+//        return ResponseEntity.ok(orderService.getTotalIncome());
+//    }
+//
+//    @GetMapping("/income-by-month")
+//    @PreAuthorize("hasRole('ADMIN')")
+//    public ResponseEntity<List<Map<String, Double>>> getTotalIncomeByMonth() {
+//        return ResponseEntity.ok(orderService.getTotalIncomeByMonth());
+//    }
 
     @GetMapping("/page")
     @PreAuthorize("hasRole('ADMIN')")

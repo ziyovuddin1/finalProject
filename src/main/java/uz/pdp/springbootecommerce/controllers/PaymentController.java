@@ -16,7 +16,7 @@ public class PaymentController {
 
     private final PaymentService paymentService;
 
-    @PostMapping("/create-checkout-session")
+    @PostMapping("/session")
     @PreAuthorize("hasRole('ADMIN') or @paymentSecurity.isCustomerOwner(#shoppingCartDto.customerId)")
     public ResponseEntity<String> createCheckoutSession(
             @Valid @RequestBody ShoppingCartDto shoppingCartDto
@@ -27,7 +27,7 @@ public class PaymentController {
         return new ResponseEntity<>(paymentUrl, HttpStatus.CREATED);
     }
 
-    @PostMapping("/webhook")
+    @PostMapping("/event")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<String> handlePaymentWebhook(
             @RequestBody String payload

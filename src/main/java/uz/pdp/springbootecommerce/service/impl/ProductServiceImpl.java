@@ -35,12 +35,18 @@ public class ProductServiceImpl implements ProductService {
 
         Product product = dtoToProduct(productDto);
 
+        // Category set
         product.setCategory(this.categoryRepo.findById(productDto.getCategoryId())
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        CATEGORY.getValue(), "id" , productDto.getCategoryId()
+                                CATEGORY.getValue(), "id" , productDto.getCategoryId()
                         )
                 )
         );
+
+        // Fallback createdBy (agar AuditorAware ishlamasa)
+        if (product.getCreatedBy() == null) {
+            product.setCreatedBy(1L);
+        }
 
         Product addedProduct = this.productRepo.save(product);
 
@@ -114,12 +120,14 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public List<ProductDto> getAllProductsByCategory(long categoryId) {
+    public List<ProductDto> getAllProductsByCategory(Long categoryId) {
         return this.productRepo.findByCategoryCategoryId(categoryId)
                 .stream()
                 .map(this::productToDto)
                 .toList();
     }
+
+
 
     @Override
     @Transactional(readOnly = true)
@@ -154,11 +162,24 @@ public class ProductServiceImpl implements ProductService {
                 .toList();
     }
 
-    private Product dtoToProduct(ProductDto productDto){
+    @Override
+    public void editProductCount(Long quantity, Long productId) {
+        Product product = productRepo.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product", "id", productId));
+        long newQty = product.getQtyInStock() - quantity;
+        if (newQty < 0) {
+            newQty = 0;
+        }
+        product.setQtyInStock((int) newQty);
+        productRepo.save(product);
+    }
+
+
+    public Product dtoToProduct(ProductDto productDto){
         return this.modelMapper.map(productDto, Product.class);
     }
 
-    private ProductDto productToDto(Product product)
+    public ProductDto productToDto(Product product)
     {
         return this.modelMapper.map(product, ProductDto.class);
     }

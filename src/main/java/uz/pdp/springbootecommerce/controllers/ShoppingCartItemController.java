@@ -4,74 +4,77 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import uz.pdp.springbootecommerce.dtos.ShoppingCartItemDto;
 import uz.pdp.springbootecommerce.service.interfaces.ShoppingCartItemService;
 
 import java.util.List;
 
-@Validated
 @RestController
 @RequestMapping("/api/v1/shopping-cart/{cartId}/items")
 @RequiredArgsConstructor
 public class ShoppingCartItemController {
 
-    private final ShoppingCartItemService shoppingCartItemService;
+    private final ShoppingCartItemService itemService;
 
     @PostMapping
     @PreAuthorize("hasRole('USER') and @shoppingCartSecurity.isCartOwnerByCartId(#cartId)")
-    public ResponseEntity<ShoppingCartItemDto> createShoppingCartItem(
+    public ResponseEntity<ShoppingCartItemDto> createItem(
             @PathVariable Long cartId,
-            @RequestBody @Valid ShoppingCartItemDto shoppingCartItemDto
+            @Valid @RequestBody ShoppingCartItemDto dto
     ) {
-        shoppingCartItemDto.setCartId(cartId);
-        ShoppingCartItemDto shoppingCartItem = shoppingCartItemService.createShoppingCartItem(shoppingCartItemDto);
-        return ResponseEntity.status(201).body(shoppingCartItem);
+        dto.setCartId(cartId);
+        ShoppingCartItemDto item = itemService.createShoppingCartItem(dto);
+        return ResponseEntity.status(201).body(item);
     }
 
-    @PutMapping
+    @PutMapping("/{itemId}")
     @PreAuthorize("hasRole('USER') and @shoppingCartSecurity.isCartOwnerByCartId(#cartId)")
-    public ResponseEntity<ShoppingCartItemDto> updateShoppingCartItem(
+    public ResponseEntity<ShoppingCartItemDto> updateItem(
             @PathVariable Long cartId,
-            @RequestBody @Valid ShoppingCartItemDto shoppingCartItemDto
+            @PathVariable Long itemId,
+            @Valid @RequestBody ShoppingCartItemDto dto
     ) {
-        shoppingCartItemDto.setCartId(cartId);
-        ShoppingCartItemDto shoppingCartItem = shoppingCartItemService.updateShoppingCartItem(shoppingCartItemDto);
-        return ResponseEntity.ok(shoppingCartItem);
+        dto.setCartId(cartId);
+        dto.setCartItemId(itemId);
+
+        ShoppingCartItemDto item = itemService.updateShoppingCartItem(dto);
+        return ResponseEntity.ok(item);
     }
 
-    @DeleteMapping("/{cartItemId}")
+    @DeleteMapping("/{itemId}")
     @PreAuthorize("hasRole('USER') and @shoppingCartSecurity.isCartOwnerByCartId(#cartId)")
-    public ResponseEntity<Void> deleteShoppingCartItem(
+    public ResponseEntity<Void> deleteItem(
             @PathVariable Long cartId,
-            @PathVariable Long cartItemId
+            @PathVariable Long itemId
     ) {
-        shoppingCartItemService.deleteShoppingCartItem(cartItemId);
+        itemService.deleteShoppingCartItem(itemId);
         return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping
     @PreAuthorize("hasRole('USER') and @shoppingCartSecurity.isCartOwnerByCartId(#cartId)")
-    public ResponseEntity<Void> deleteAllShoppingCartItems(@PathVariable Long cartId) {
-        shoppingCartItemService.deleteAllShoppingCartItems(cartId);
+    public ResponseEntity<Void> deleteAllItems(@PathVariable Long cartId) {
+        itemService.deleteAllShoppingCartItems(cartId);
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/{cartItemId}")
+    @GetMapping("/{itemId}")
     @PreAuthorize("hasRole('USER') and @shoppingCartSecurity.isCartOwnerByCartId(#cartId)")
-    public ResponseEntity<ShoppingCartItemDto> getShoppingCartItem(
-            @PathVariable long cartId,
-            @PathVariable long cartItemId
+    public ResponseEntity<ShoppingCartItemDto> getItem(
+            @PathVariable Long cartId,
+            @PathVariable Long itemId
     ) {
-        ShoppingCartItemDto item = shoppingCartItemService.getShoppingCartItem(cartItemId);
+        ShoppingCartItemDto item = itemService.getShoppingCartItem(itemId);
         return ResponseEntity.ok(item);
     }
 
     @GetMapping
     @PreAuthorize("hasRole('USER') and @shoppingCartSecurity.isCartOwnerByCartId(#cartId)")
-    public ResponseEntity<List<ShoppingCartItemDto>> getAllShoppingCartItems(@PathVariable Long cartId) {
-        List<ShoppingCartItemDto> allShoppingCartItems = shoppingCartItemService.getAllShoppingCartItems(cartId);
-        return ResponseEntity.ok(allShoppingCartItems);
+    public ResponseEntity<List<ShoppingCartItemDto>> getAllItems(
+            @PathVariable Long cartId
+    ) {
+        List<ShoppingCartItemDto> items = itemService.getAllShoppingCartItems(cartId);
+        return ResponseEntity.ok(items);
     }
 }

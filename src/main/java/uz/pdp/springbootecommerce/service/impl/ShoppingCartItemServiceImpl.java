@@ -29,13 +29,30 @@ public class ShoppingCartItemServiceImpl implements ShoppingCartItemService {
     private final ShoppingCartRepo shoppingCartRepo;
 
     @Override
+    @Transactional
     public ShoppingCartItemDto createShoppingCartItem(ShoppingCartItemDto shoppingCartItemDto) {
-        ShoppingCartItem savedCartItem = shoppingCartItemRepo.save(convertToShoppingCartItem(shoppingCartItemDto));
-        savedCartItem.getShoppingCart().getShoppingCartItems().add(savedCartItem);
-        savedCartItem.getShoppingCart().calculateTotalAndDiscount();
-        ShoppingCart savedShoppingCart = shoppingCartRepo.save(savedCartItem.getShoppingCart());
-        savedCartItem.setShoppingCart(savedShoppingCart);
-        return convertToShoppingCartItemDto(savedCartItem);
+        ShoppingCart cart = shoppingCartRepo.findById(shoppingCartItemDto.getCartId())
+                .orElseThrow(() -> new RuntimeException("Shopping cart not found for id: " + shoppingCartItemDto.getCartId()));
+
+        Product product = productService.productDtoToEntity(shoppingCartItemDto.getProduct());
+        ShoppingCartItem item = new ShoppingCartItem();
+        item.setShoppingCart(cart);
+        item.setProduct(product);
+        item.setQuantity(shoppingCartItemDto.getQuantity());
+
+        ShoppingCartItem savedItem = shoppingCartItemRepo.save(item);
+
+        cart.getShoppingCartItems().add(savedItem);
+        cart.calculateTotalAndDiscount();
+        shoppingCartRepo.save(cart);
+
+        ShoppingCartItemDto resultDto = new ShoppingCartItemDto();
+        resultDto.setCartItemId(savedItem.getCartItemId());
+        resultDto.setProduct(shoppingCartItemDto.getProduct());
+        resultDto.setQuantity(savedItem.getQuantity());
+        resultDto.setCartId(cart.getCartId());
+
+        return resultDto;
     }
 
     @Override
@@ -164,6 +181,17 @@ public class ShoppingCartItemServiceImpl implements ShoppingCartItemService {
     @Override
     public ShoppingCartItemDto convertToShoppingCartItemDto(ShoppingCartItem shoppingCartItem) {
         return shoppingCartItemToDto(shoppingCartItem);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ShoppingCartItemDto> getAllShoppingCartItemsByCustomerId(Long customerId) {
+        ShoppingCart cart = shoppingCartRepo.findByCustomer_CustomerIdFetchItems(customerId)
+                .orElseThrow(() -> new ResourceNotFoundException("ShoppingCart", "customerId", customerId));
+
+        return cart.getShoppingCartItems().stream()
+                .map(this::shoppingCartItemToDto)
+                .toList();
     }
 
     private ShoppingCartItemDto shoppingCartItemToDto(ShoppingCartItem shoppingCartItem) {

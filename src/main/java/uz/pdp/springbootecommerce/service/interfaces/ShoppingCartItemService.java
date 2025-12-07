@@ -16,4 +16,6 @@ public interface ShoppingCartItemService {
     List<ShoppingCartItemDto> getAllShoppingCartItems(Long cartId);
     ShoppingCartItem convertToShoppingCartItem(ShoppingCartItemDto shoppingCartItemDto);
     ShoppingCartItemDto convertToShoppingCartItemDto(ShoppingCartItem shoppingCartItem);
+
+    List<ShoppingCartItemDto> getAllShoppingCartItemsByCustomerId(Long customerId);
 }

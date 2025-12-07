@@ -18,15 +18,21 @@ public class ShoppingCartSecurity {
     public boolean isCartOwner(Long customerId) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         User user = userService.getUserByEmail(username);
+
         ShoppingCartDto cart = shoppingCartService.getCart(customerId);
-        return cart.getCustomerId() == user.getUserId();
+
+        return cart.getCustomerId().equals(user.getUserId());
     }
 
+    /** cartId orqali tekshirish */
     public boolean isCartOwnerByCartId(Long cartId) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         User user = userService.getUserByEmail(username);
+
+        // Bu safar cartId bo‘yicha cartni topamiz
         ShoppingCartDto cart = shoppingCartService.getCart(cartId);
-        return cart.getCustomerId() == user.getUserId();
+
+        return cart.getCustomerId().equals(user.getUserId());
     }
 }
 

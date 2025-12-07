@@ -81,7 +81,7 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     @Override
-    public CustomerDto updateCustomer(CustomerDto customerDto, Long customerId) {
+    public CustomerDto updateCustomer(NewCustomerDto customerDto, Long customerId) {
 
         Customer customer = dtoToCustomer(customerDto);
 
@@ -176,7 +176,7 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     @Override
-    public Customer convertToCustomer(CustomerDto customerDto) {
+    public Customer convertToCustomer(NewCustomerDto customerDto) {
         return dtoToCustomer(customerDto);
     }
 
@@ -190,8 +190,31 @@ public class CustomerServiceImpl implements CustomerService {
         return customerRepo.existsByEmail(email);
     }
 
+    @Override
+    public void save(Customer customer) {
+        if (customer == null) {
+            throw new IllegalArgumentException("Customer cannot be null");
+        }
 
-    private Customer dtoToCustomer(CustomerDto customerDto){
+// Optional: validation, agar FirstName, LastName va Email bo‘sh bo‘lsa xato chiqarish
+        if (customer.getFirstName() == null || customer.getFirstName().isBlank()) {
+            throw new IllegalArgumentException("First name cannot be blank");
+        }
+        if (customer.getLastName() == null || customer.getLastName().isBlank()) {
+            throw new IllegalArgumentException("Last name cannot be blank");
+        }
+        if (customer.getEmail() == null || customer.getEmail().isBlank()) {
+            throw new IllegalArgumentException("Email cannot be blank");
+        }
+
+        customer.setCreatedAt(java.time.LocalDateTime.now());
+        customer.setUpdatedAt(java.time.LocalDateTime.now());
+
+// repository orqali saqlash
+        customerRepo.save(customer);
+    }
+
+    private Customer dtoToCustomer(NewCustomerDto customerDto){
         User user = User.builder()
                 .email(customerDto.getEmail())
                 .password(customerDto.getPassword())

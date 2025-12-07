@@ -14,7 +14,7 @@ public class AuthenticationResponse {
     private String token;
     private String firstName;
     private String lastName;
-    private long customerId;
+    private Long customerId;
     private String email;
     private AppConstant.Role role;
     private long cartId;

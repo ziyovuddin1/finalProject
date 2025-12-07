@@ -34,6 +34,12 @@ public class OrderItem {
     @Min(value = 0, message = "Product quantity cannot be negative")
     private Long quantity;
 
+    @Column(nullable = false)
+    private Double itemPrice;      // product price snapshot at purchase time
+
+    @Column(nullable = false)
+    private Double totalPrice;
+
     @Column(nullable = false, updatable = false)
     @CreationTimestamp
     private LocalDateTime createdAt;
@@ -42,11 +48,14 @@ public class OrderItem {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
-
     @PrePersist
     @PreUpdate
-    @PreRemove
-    private void onPersistOrUpdate() { this.getOrder().calculateTotal(); }
+    private void beforeSave() {
+        if (product != null && itemPrice == null) {
+            this.itemPrice = product.getPrice();
+        }
+        this.totalPrice = this.itemPrice * this.quantity;
+    }
 
     @Override
     public String toString() {

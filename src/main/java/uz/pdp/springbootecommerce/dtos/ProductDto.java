@@ -1,6 +1,7 @@
 package uz.pdp.springbootecommerce.dtos;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -11,14 +12,13 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
-import java.time.LocalDateTime;
 
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
 @Data
 public final class ProductDto implements Serializable {
-    private long productId;
+    private Long productId;
 
     @NotBlank(message = "Product name cannot be blank")
     @Size(
@@ -27,13 +27,12 @@ public final class ProductDto implements Serializable {
     )
     private String name;
 
-    @NotNull(message = "Product image is required")
-    @NotBlank(message = "Product image cannot be blank")
+    @Schema(example = "[12, 12]")
     private byte[] image;
 
     @NotBlank(message = "Product description cannot be blank")
     @Size(max = 1000, message = "Product description cannot be longer than 1000 characters")
-    private String desc;
+    private String description;
 
     @NotNull(message = "Product price is required")
     @Min(value = 0, message = "Product price cannot be negative")
@@ -49,13 +48,8 @@ public final class ProductDto implements Serializable {
 
     @NotNull(message = "Category ID is required")
     @Min(value = 1, message = "Category ID cannot be negative")
-    private long categoryId;
+    private Long categoryId;
 
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss:mm")
-    private LocalDateTime createdAt;
-
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss:mm")
-    private LocalDateTime updatedAt;
 
     private Long createdBy;
 }

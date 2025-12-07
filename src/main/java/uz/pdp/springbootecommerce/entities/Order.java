@@ -23,7 +23,7 @@ public class Order {
     @Id
     @Column(updatable = false)
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private long orderId;
+    private Long orderId;
 
     @ManyToOne(optional = false)
     @JoinColumn(nullable = false)
@@ -32,7 +32,7 @@ public class Order {
     @OneToMany(cascade = CascadeType.ALL, mappedBy = "order", fetch = FetchType.LAZY)
     private List<OrderItem> orderItems;
 
-    @ManyToOne(optional = false)
+    @ManyToOne(optional = false, cascade = CascadeType.PERSIST)
     @JoinColumn
     private Address address;
 
