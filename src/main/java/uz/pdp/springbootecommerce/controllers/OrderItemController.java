@@ -30,16 +30,18 @@ public class OrderItemController {
         return new ResponseEntity<>(orderItem, HttpStatus.CREATED);
     }
 
-   /* @PutMapping
+    @PutMapping("/{itemId}")
     @PreAuthorize("hasRole('ADMIN') or @orderSecurity.isOrderOwner(#orderId)")
     public ResponseEntity<OrderItemDto> updateOrderItem(
             @PathVariable Long orderId,
+            @PathVariable Long itemId,
             @RequestBody @Valid OrderItemDto orderItemDto
     ){
         orderItemDto.setOrderId(orderId);
+        orderItemDto.setOrderItemId(itemId);
         OrderItemDto orderItem = orderItemService.updateOrderItem(orderItemDto);
         return ResponseEntity.ok(orderItem);
-    }*/
+    }
 
     @DeleteMapping("/{orderItemId}")
     @PreAuthorize("hasRole('ADMIN') or @orderSecurity.isOrderOwner(#orderId)")

@@ -3,6 +3,7 @@ package uz.pdp.springbootecommerce.entities;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -29,17 +30,18 @@ public class Order {
     @JoinColumn(nullable = false)
     private Customer customer;
 
-    @OneToMany(cascade = CascadeType.ALL, mappedBy = "order", fetch = FetchType.LAZY)
+    @OneToMany(cascade = CascadeType.ALL, mappedBy = "order", fetch = FetchType.LAZY, orphanRemoval = true)
     private List<OrderItem> orderItems;
 
     @ManyToOne(optional = false, cascade = CascadeType.PERSIST)
     @JoinColumn
     private Address address;
 
-    @Min(value = 0, message = "Total must be greater than or equal to 0")
-    private double total;
+    @Column(name = "total")
+    @NotNull(message = "Total is required")
+    @PositiveOrZero(message = "Total cannot be negative")
+    private Double total;
 
-    @NotNull(message = "Order status is required")
     @Enumerated(EnumType.STRING)
     @Column(length = 30, nullable = false)
     private AppConstant.OrderStatus orderStatus;
@@ -70,14 +72,18 @@ public class Order {
     }
 
     public void calculateTotal() {
-        this.total=0;
-        if(!(orderItems == null || orderItems.isEmpty())) {
-            this.total = orderItems.stream()
-                    .mapToDouble(orderItem -> {
-                        double finalPrice = orderItem.getProduct().getPrice() / 100 * (100 - orderItem.getProduct().getDiscount());
-                        return finalPrice * orderItem.getQuantity();
-                    }).reduce(0, Double::sum);
+        if (orderItems == null || orderItems.isEmpty()) {
+            this.total = 0.0;          // 🔥 MUHIM: total bo‘sh bo‘lsa ham yozilish kerak
+            return;
         }
+
+        this.total = orderItems.stream()
+                .mapToDouble(orderItem -> {
+                    Double finalPrice = orderItem.getProduct().getPrice()
+                            / 100 * (100 - orderItem.getProduct().getDiscount());
+                    return finalPrice * orderItem.getQuantity();
+                })
+                .sum();
     }
 
     @Override

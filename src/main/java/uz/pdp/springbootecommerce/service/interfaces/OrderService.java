@@ -6,6 +6,7 @@ import uz.pdp.springbootecommerce.entities.Address;
 import uz.pdp.springbootecommerce.entities.Order;
 import uz.pdp.springbootecommerce.entities.ShoppingCart;
 import uz.pdp.springbootecommerce.entities.User;
+import uz.pdp.springbootecommerce.repo.MonthlyIncomeDto;
 
 import java.util.List;
 import java.util.Map;
@@ -13,7 +14,7 @@ import java.util.Map;
 public interface OrderService {
 
     OrderDto createOrder(OrderDto orderDto, User user) throws IllegalArgumentException;
-    OrderDto updateOrder(OrderDto orderDto, User user) throws IllegalArgumentException;
+    OrderDto updateOrder(OrderDto orderDto) throws IllegalArgumentException;
     void deleteOrder(Long orderId);
     OrderDto getOrder(Long orderId);
     List<OrderDto> getAllOrdersByCustomer(Long customerId);
@@ -23,7 +24,7 @@ public interface OrderService {
     Page<OrderDto> getAllOrdersbyCustomerPerPage(long customerId, int page, int size, String sortBy, String sortOrder);
     Long getTotalOrdersCount();
     Long getTotalIncome();
-    List<Map<String, Double>> getTotalIncomeByMonth();
+    List<MonthlyIncomeDto> getTotalIncomeByMonth();
     Order convertToOrder(OrderDto orderDto);
 
     Order createOrderFromCart(Long userId, ShoppingCart cart, Address address);

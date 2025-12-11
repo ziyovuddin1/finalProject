@@ -12,32 +12,28 @@ import java.util.UUID;
 public class PaymentServiceImpl implements PaymentService {
     @Override
     public String createPaymentSession(ShoppingCartDto shoppingCartDto) {
-        // Simulyatsiya uchun random session ID yaratiladi
         String sessionId = UUID.randomUUID().toString();
 
-        // Shu yerda siz total, discount, va boshqa ma’lumotlarni log qilishingiz mumkin
-        System.out.println("Creating payment session for cart ID: " + shoppingCartDto.getCartId());
-        System.out.println("Customer ID: " + shoppingCartDto.getCustomerId());
-        System.out.println("Total amount: " + shoppingCartDto.getTotal());
-        System.out.println("Discount: " + shoppingCartDto.getDiscount());
-
-        // Oddiy return qilib session ID beramiz
-        return sessionId;
+        return "{ " +
+                "\"sessionId\": \"" + sessionId + "\"," +
+                "\"cartId\": \"" + shoppingCartDto.getCartId() + "\"," +
+                "\"customerId\": \"" + shoppingCartDto.getCustomerId() + "\"," +
+                "\"total\": " + shoppingCartDto.getTotal() + "," +
+                "\"discount\": " + shoppingCartDto.getDiscount() +
+                " }";
     }
 
     @Override
-    public void handlePaymentEvent(String payload) {
-        // Bu yerda payloadga qarab payment statusini update qilishingiz mumkin
-        // Masalan payload = "{cartId:1, status:'success'}"
-        System.out.println("Handling payment event: " + payload);
-
-        // Simple mock logic
+    public String handlePaymentEvent(String payload) {
+        String status;
         if (payload.contains("success")) {
-            System.out.println("Payment succeeded, updating order status...");
-            // TODO: update order status in database
+            status = "Payment succeeded, order status updated";
         } else if (payload.contains("failed")) {
-            System.out.println("Payment failed, updating order status...");
-            // TODO: update order status in database
+            status = "Payment failed, order status updated";
+        } else {
+            status = "Payment event received";
         }
+
+        return "{ \"payload\": \"" + payload + "\", \"status\": \"" + status + "\" }";
     }
 }

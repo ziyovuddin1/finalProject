@@ -15,21 +15,22 @@ public interface OrderRepo extends JpaRepository<Order, Long> {
     List<Order> findAllByCustomer_CustomerId(Long customerId);
     Page<Order> findAllByCustomer_CustomerId(Pageable pageable, Long customerId);
 
-    @Query(value = "SELECT SUM(o.total) FROM \"order\" o", nativeQuery = true)
+    @Query(value = "SELECT SUM(o.total) FROM \"orders\" o", nativeQuery = true)
     Double getTotalIncome();
 
     @Query(
             value = """
-                SELECT 
-                    TO_CHAR(o.created_at, 'YYYY-MM') AS date,
-                    SUM(o.total) AS income
-                FROM "order" o
-                GROUP BY TO_CHAR(o.created_at, 'YYYY-MM')
-                ORDER BY date 
-            """,
+            SELECT 
+                TO_CHAR(o.created_at, 'YYYY-MM') AS date,
+                SUM(o.total) AS income
+            FROM "orders" o
+            GROUP BY TO_CHAR(o.created_at, 'YYYY-MM')
+            ORDER BY date
+        """,
             nativeQuery = true
     )
-    List<Map<String, Double>> getTotalIncomeByMonth();
+    List<Object[]> getTotalIncomeByMonth();
+
 
     @Query("SELECT o FROM orders o " +
             "LEFT JOIN FETCH o.orderItems " +

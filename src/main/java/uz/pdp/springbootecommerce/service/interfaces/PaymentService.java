@@ -6,5 +6,5 @@ import uz.pdp.springbootecommerce.dtos.ShoppingCartDto;
 public interface PaymentService {
     String createPaymentSession(@Valid ShoppingCartDto shoppingCartDto);
 
-    void handlePaymentEvent(String payload);
+    String handlePaymentEvent(String payload);
 }

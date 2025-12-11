@@ -40,91 +40,87 @@ public class OrderServiceImpl implements OrderService {
     private final ModelMapper modelMapper;
     private final ShoppingCartItemRepo shoppingCartItemRepo;
     private final AddressRepo addressRepo;
-    private final ProductService productService;
+    private final ProductRepo productRepo;
     private final UserRepo userRepo;
+
 
     @Override
     @Transactional
-    public OrderDto createOrder(OrderDto orderDto, User user) throws IllegalArgumentException {
-        if(orderDto == null) throw new IllegalArgumentException("Order DTO cannot be null");
-        if(user == null) throw new IllegalArgumentException("User cannot be null");
-
-        // Customer olish
+    public OrderDto createOrder(OrderDto orderDto, User user) {
         Customer customer = customerRepo.findByUser_UserId(user.getUserId());
-        if(customer == null) throw new RuntimeException("Customer not found for this user");
+        if(customer == null) throw new RuntimeException("Customer not found");
 
-        // Address yaratish
-        Address address = orderDto.getAddress().toEntity();
-        address = addressRepo.save(address); // yangi address saqlanadi
+        Address address = addressRepo.save(orderDto.getAddress().toEntity());
 
-        // Order yaratish
         Order order = new Order();
         order.setCustomer(customer);
         order.setAddress(address);
         order.setOrderStatus(AppConstant.OrderStatus.ORDER_CREATED);
 
-        // Order items mapping
         List<OrderItem> items = orderDto.getOrderItems().stream().map(itemDto -> {
-            Product product = productService.productDtoToEntity(itemDto.getProduct());
+            Product product = productRepo.findById(itemDto.getProduct().getProductId())
+                    .orElseThrow(() -> new RuntimeException("Product not found"));
 
             OrderItem orderItem = new OrderItem();
             orderItem.setOrder(order);
             orderItem.setProduct(product);
             orderItem.setQuantity(itemDto.getQuantity());
-
             return orderItem;
         }).toList();
 
         order.setOrderItems(items);
 
-        // Order saqlash
         Order savedOrder = orderRepo.save(order);
 
-        // Entity → DTO
         return orderToDto(savedOrder);
     }
 
     @Override
     @Transactional
-    public OrderDto updateOrder(OrderDto orderDto, User user) {
-        Order order = orderRepo.findById(orderDto.getOrderId())
-                .orElseThrow(() -> new ResourceNotFoundException("Order", "id", orderDto.getOrderId()));
+    public OrderDto updateOrder(OrderDto orderDto) {
+        // 1️⃣ Old order ni olish
+        Order savedOrder = orderRepo.findById(orderDto.getOrderId())
+                .orElseThrow(() -> new ResourceNotFoundException(ORDER.getValue(), "id", orderDto.getOrderId()));
 
-        // 2. Order statusni update qilish
-        if (orderDto.getOrderStatus() != null) {
-            order.setOrderStatus(orderDto.getOrderStatus());
-        }
-
-        // 3. Address update qilish
-        if (orderDto.getAddress() != null) {
-            Address address = modelMapper.map(orderDto.getAddress(), Address.class);
-            address = addressRepo.save(address); // saqlaymiz
-            order.setAddress(address);
-        }
-
-        // 4. Customer update qilish
+        // 2️⃣ Customer va Address update
         Customer customer = customerRepo.findById(orderDto.getCustomer().getCustomerId())
-                .orElseThrow(() -> new ResourceNotFoundException("Customer", "id", orderDto.getCustomer().getCustomerId()));
-        order.setCustomer(customer);
+                .orElseThrow(() -> new ResourceNotFoundException(CUSTOMER.getValue(), "id", orderDto.getCustomer().getCustomerId()));
+        savedOrder.setCustomer(customer);
 
-        // 5. Faqat mavjud OrderItem larni update qilish
-        List<OrderItem> existingItems = new ArrayList<>();
-        for (OrderItemDto itemDto : orderDto.getOrderItems()) {
-            if (itemDto.getOrderItemId() != null) {
-                OrderItem item = orderItemsRepo.findById(itemDto.getOrderItemId())
-                        .orElseThrow(() -> new ResourceNotFoundException("OrderItem", "id", itemDto.getOrderItemId()));
-                item.setQuantity(itemDto.getQuantity());
-                item.setProduct(productService.productDtoToEntity(itemDto.getProduct()));
-                existingItems.add(item);
-            }
+        if(orderDto.getAddress() != null) {
+            Address address = modelMapper.map(orderDto.getAddress(), Address.class);
+            savedOrder.setAddress(address);
         }
 
-        // 6. Order ga set qilish va save qilish
-        order.setOrderItems(existingItems);
-        order = orderRepo.save(order);
+        // 3️⃣ Order status update
+        savedOrder.setOrderStatus(orderDto.getOrderStatus());
 
-        return modelMapper.map(order, OrderDto.class);
+        // 4️⃣ Order items update
+        // eski items clear
+        savedOrder.getOrderItems().clear();
+
+        List<OrderItem> items = orderDto.getOrderItems().stream().map(itemDto -> {
+            Product product = productRepo.findById(itemDto.getProduct().getProductId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Product", "id", itemDto.getProduct().getProductId()));
+
+            OrderItem orderItem = new OrderItem();
+            orderItem.setOrder(savedOrder); // 🔥 FK to'g'ri set qilinadi
+            orderItem.setProduct(product);
+            orderItem.setQuantity(itemDto.getQuantity());
+            return orderItem;
+        }).toList();
+
+        savedOrder.getOrderItems().addAll(items);
+
+        // 5️⃣ Total hisoblash
+        savedOrder.calculateTotal();
+
+        // 6️⃣ Save order (cascade orqali orderItems ham saqlanadi)
+        Order updatedOrder = orderRepo.save(savedOrder);
+
+        return orderToDto(updatedOrder);
     }
+
 
     @Override
     public User getUserByEmail(String email) {
@@ -203,15 +199,23 @@ public class OrderServiceImpl implements OrderService {
     @Transactional(readOnly = true)
     public Long getTotalIncome() {
         Double totalIncome = this.orderRepo.getTotalIncome();
-        return totalIncome.longValue();
+        return totalIncome != null ? totalIncome.longValue() : 0L;
     }
 
 
     @Override
     @Transactional(readOnly = true)
-    public List<Map<String, Double>> getTotalIncomeByMonth() {
-        return this.orderRepo.getTotalIncomeByMonth();
+    public List<MonthlyIncomeDto> getTotalIncomeByMonth() {
+        return orderRepo.getTotalIncomeByMonth()
+                .stream()
+                .map(row -> new MonthlyIncomeDto(
+                        (String) row[0],
+                        (Double) row[1]
+                ))
+                .toList();
     }
+
+
 
     @Override
     public Order convertToOrder(OrderDto orderDto) {

@@ -1,7 +1,5 @@
 package uz.pdp.springbootecommerce.bot;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,10 +30,7 @@ import uz.pdp.springbootecommerce.repo.OrderRepo;
 import uz.pdp.springbootecommerce.service.impl.*;
 
 import java.io.ByteArrayInputStream;
-import java.io.File;
-import java.io.IOException;
 import java.io.InputStream;
-import java.text.SimpleDateFormat;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
@@ -45,11 +40,9 @@ import static uz.pdp.springbootecommerce.bot.factory.ReplyAndInlineKeyboardFacto
 @Component
 @RequiredArgsConstructor
 public class MainClassBot extends TelegramLongPollingBot {
-    // Bot cred'larini haqiqiy loyihada env/props dan oling!
     private final String BOT_TOKEN = "7772152653:AAFHaVyjmy0XaqetKOtRcPl9t0xe2W3_DvQ";
     private final String BOT_USERNAME = "finalprojectG56_bot";
 
-    // Serivce implementatsiyalaringiz (DI orqali berilishi kerak)
     private final CategoryServiceImpl categoryService;
     private final ProductServiceImpl productService;
     private final UserServiceImpl userService;
@@ -58,10 +51,8 @@ public class MainClassBot extends TelegramLongPollingBot {
     private final OrderRepo orderRepo;
 
 
-    // user -> (productId -> chosenQuantity)
     private static final Map<Long, Map<Long, Long>> USER_PRODUCT_QUANTITIES = new HashMap<>();
 
-    // UserId → input kutilmoqda flag
     private final Map<Long, Boolean> awaitingAddress = new HashMap<>();
     // UserId → vaqtinchalik AddressDto
     private final Map<Long, AddressDto> userAddresses = new HashMap<>();
@@ -110,36 +101,31 @@ public class MainClassBot extends TelegramLongPollingBot {
             throw new RuntimeException("Failed to set commands", e);
         }
     }
-
     @Override
     public void onUpdateReceived(Update update) {
         try {
-            if (update.hasMessage() && update.getMessage().hasText()) {
-                Long chatId = update.getMessage().getChatId();
-                String text = update.getMessage().getText();
-
-                if (Boolean.TRUE.equals(waitingForAdminRequest.get(chatId))) {
-                    sendRequestToAdmin(chatId, text);
-
-                    sendMessage(chatId, "Admin tez orada ko'rib chiqadi!!!");
-
-                    waitingForAdminRequest.remove(chatId);
-                } else {
-                    if (text.equalsIgnoreCase("Send a request to the admin")) {
-                        sendMessage(chatId, "So'rovingizni kiriting:");
-                        waitingForAdminRequest.put(chatId, true);
-                    }
-                }
-            }
             if (update.hasMessage()) {
-                handleMessage(update.getMessage());
+                Message message = update.getMessage();
+                Long chatId = message.getChatId();
+
+                if (waitingForAdminRequest.getOrDefault(chatId, false) && message.hasText()) {
+                    sendRequestToAdmin(chatId, message.getText());
+                    sendMessage(chatId, "Admin tez orada ko'rib chiqadi");
+                    waitingForAdminRequest.remove(chatId);
+                    return;
+                }
+
+                handleMessage(message);
+
             } else if (update.hasCallbackQuery()) {
                 handleCallbackQuery(update.getCallbackQuery());
             }
+
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
+
 
     private void sendRequestToAdmin(Long userChatId, String userMessage) {
         SendMessage sendMessage = new SendMessage();
@@ -160,9 +146,7 @@ public class MainClassBot extends TelegramLongPollingBot {
         }
 
         String fullName = (firstName + " " + lastName).trim();
-
         String text = userMessage + "\nRequest from user: " + fullName;
-
         sendMessage.setText(text);
 
         try {
@@ -479,7 +463,6 @@ public class MainClassBot extends TelegramLongPollingBot {
         Long chosenQuantity = productMap.get(productId);
         updateProductMessage(chatId, messageId, product, chosenQuantity);
     }
-
 
     private void updateProductMessage(Long chatId, int messageId, ProductDto product, Long quantity) throws TelegramApiException {
         String productText = String.format(

@@ -33,11 +33,9 @@ public class OrderDto implements Serializable {
     @NotNull(message = "Address is required")
     private AddressDto address;
 
-    @NotNull(message = "Total is required")
-    @PositiveOrZero(message = "Total cannot be negative")
-    private double total;
-
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private Double total;
+
     @Schema(example = "ORDER_CREATED")
     private AppConstant.OrderStatus orderStatus;
 }

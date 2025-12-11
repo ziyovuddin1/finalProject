@@ -21,9 +21,7 @@ public class PaymentController {
     public ResponseEntity<String> createCheckoutSession(
             @Valid @RequestBody ShoppingCartDto shoppingCartDto
     ) {
-        // To‘lovni yaratish uchun PaymentService metodini chaqiramiz
         String paymentUrl = paymentService.createPaymentSession(shoppingCartDto);
-
         return new ResponseEntity<>(paymentUrl, HttpStatus.CREATED);
     }
 
@@ -32,8 +30,7 @@ public class PaymentController {
     public ResponseEntity<String> handlePaymentWebhook(
             @RequestBody String payload
     ) {
-        // Oddiy webhook logikasi, Stripe-specific kod o‘chirilgan
-        paymentService.handlePaymentEvent(payload);
-        return ResponseEntity.ok("Webhook processed successfully");
+        String response = paymentService.handlePaymentEvent(payload);
+        return ResponseEntity.ok(response);
     }
 }

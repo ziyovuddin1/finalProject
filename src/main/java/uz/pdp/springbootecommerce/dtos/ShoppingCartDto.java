@@ -21,10 +21,8 @@ import java.util.List;
 @NoArgsConstructor
 @Data
 public class ShoppingCartDto implements Serializable {
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Long cartId;
 
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Long customerId;
 
     @NotNull(message = "Total is required")
