@@ -27,7 +27,7 @@ public enum PhotosEnum {
     FOOTBALL("Football Balls", "Football Balls.jpeg"),
     BASKETBALL("Basketball Balls", "Basketball Balls.jpeg");
 
-    private static final String BASE_URL = "static/finalproject/";
+    private static final String BASE_URL = "templates/finalproject/";
 
     private final String name;
     private final String url;

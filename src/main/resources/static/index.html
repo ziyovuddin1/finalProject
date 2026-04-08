@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopUZ — E-Commerce</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --surface: #13131a;
+            --surface2: #1c1c27;
+            --border: #2a2a3a;
+            --accent: #7c6bff;
+            --accent2: #ff6b9d;
+            --accent3: #6bffb8;
+            --text: #e8e8f0;
+            --text-muted: #7a7a9a;
+            --danger: #ff4d6d;
+            --success: #4dffb4;
+            --warning: #ffd166;
+            --radius: 12px;
+            --font-head: 'Syne', sans-serif;
+            --font-body: 'DM Sans', sans-serif;
+            --sidebar-w: 240px;
+            --header-h: 64px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font-body);
+            font-size: 14px;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ─── TOAST ─── */
+        #toast-container {
+            position: fixed; top: 20px; right: 20px; z-index: 9999;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .toast {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--accent);
+            padding: 12px 18px;
+            border-radius: var(--radius);
+            font-size: 13px;
+            max-width: 320px;
+            animation: slideIn .3s ease;
+            box-shadow: 0 8px 32px rgba(0,0,0,.4);
+        }
+        .toast.success { border-left-color: var(--success); }
+        .toast.error   { border-left-color: var(--danger); }
+        .toast.warning { border-left-color: var(--warning); }
+        @keyframes slideIn { from { transform: translateX(120%); opacity:0; } to { transform: none; opacity:1; } }
+
+        /* ─── LAYOUT ─── */
+        #app { display: flex; min-height: 100vh; }
+
+        /* ─── SIDEBAR ─── */
+        #sidebar {
+            width: var(--sidebar-w);
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex; flex-direction: column;
+            position: fixed; left: 0; top: 0; bottom: 0;
+            z-index: 100;
+            transition: transform .3s ease;
+        }
+        .sidebar-logo {
+            padding: 24px 20px;
+            font-family: var(--font-head);
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            border-bottom: 1px solid var(--border);
+        }
+        .logo-dot { color: var(--accent); }
+        .sidebar-section { padding: 12px 12px 4px; font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); }
+        .nav-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin: 2px 8px;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-size: 13px;
+            font-weight: 500;
+            transition: all .2s;
+            border: none; background: none; width: calc(100% - 16px); text-align: left;
+        }
+        .nav-item:hover { background: var(--surface2); color: var(--text); }
+        .nav-item.active { background: rgba(124,107,255,.15); color: var(--accent); }
+        .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+        .sidebar-bottom {
+            margin-top: auto;
+            padding: 16px;
+            border-top: 1px solid var(--border);
+        }
+        #user-info { display: flex; align-items: center; gap: 10px; }
+        .user-avatar {
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 13px;
+        }
+        .user-name { font-size: 13px; font-weight: 500; }
+        .user-role { font-size: 11px; color: var(--text-muted); }
+
+        /* ─── MAIN ─── */
+        #main {
+            margin-left: var(--sidebar-w);
+            flex: 1;
+            display: flex; flex-direction: column;
+            min-height: 100vh;
+        }
+        #header {
+            height: var(--header-h);
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 28px;
+            position: sticky; top: 0; z-index: 50;
+        }
+        .page-title { font-family: var(--font-head); font-size: 18px; font-weight: 700; }
+        .header-actions { display: flex; align-items: center; gap: 10px; }
+
+        #content { padding: 28px; flex: 1; }
+
+        /* ─── AUTH MODAL ─── */
+        #auth-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,.75);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .auth-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 40px;
+            width: 420px;
+            box-shadow: 0 24px 80px rgba(0,0,0,.6);
+        }
+        .auth-title {
+            font-family: var(--font-head);
+            font-size: 28px; font-weight: 800;
+            margin-bottom: 6px;
+        }
+        .auth-subtitle { color: var(--text-muted); font-size: 13px; margin-bottom: 28px; }
+        .auth-tabs { display: flex; gap: 4px; background: var(--surface2); border-radius: 10px; padding: 4px; margin-bottom: 24px; }
+        .auth-tab {
+            flex: 1; padding: 8px; border-radius: 7px;
+            text-align: center; font-size: 13px; font-weight: 500;
+            cursor: pointer; transition: all .2s;
+            border: none; background: none; color: var(--text-muted);
+        }
+        .auth-tab.active { background: var(--accent); color: white; }
+
+        /* ─── FORMS ─── */
+        .form-group { margin-bottom: 16px; }
+        .form-label { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); margin-bottom: 6px; }
+        .form-input {
+            width: 100%; padding: 10px 14px;
+            background: var(--surface2); border: 1px solid var(--border);
+            border-radius: 8px; color: var(--text); font-family: var(--font-body); font-size: 13px;
+            transition: border-color .2s;
+            outline: none;
+        }
+        .form-input:focus { border-color: var(--accent); }
+        .form-input::placeholder { color: var(--text-muted); }
+        select.form-input option { background: var(--surface2); }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        /* ─── BUTTONS ─── */
+        .btn {
+            display: inline-flex; align-items: center; gap: 7px;
+            padding: 9px 18px;
+            border-radius: 8px; border: none;
+            font-family: var(--font-body); font-size: 13px; font-weight: 500;
+            cursor: pointer; transition: all .2s;
+        }
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-primary:hover { background: #6a59e8; transform: translateY(-1px); }
+        .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+        .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+        .btn-danger { background: rgba(255,77,109,.15); color: var(--danger); border: 1px solid rgba(255,77,109,.3); }
+        .btn-danger:hover { background: rgba(255,77,109,.25); }
+        .btn-success { background: rgba(77,255,180,.15); color: var(--success); border: 1px solid rgba(77,255,180,.3); }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+        .btn-full { width: 100%; justify-content: center; }
+        .btn:disabled { opacity: .5; cursor: not-allowed; transform: none !important; }
+
+        /* ─── CARDS ─── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+        }
+        .card-header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .card-title { font-family: var(--font-head); font-size: 15px; font-weight: 700; }
+
+        /* ─── STATS GRID ─── */
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            position: relative; overflow: hidden;
+        }
+        .stat-card::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; height: 2px;
+        }
+        .stat-card.purple::before { background: linear-gradient(90deg, var(--accent), transparent); }
+        .stat-card.pink::before   { background: linear-gradient(90deg, var(--accent2), transparent); }
+        .stat-card.green::before  { background: linear-gradient(90deg, var(--accent3), transparent); }
+        .stat-card.yellow::before { background: linear-gradient(90deg, var(--warning), transparent); }
+        .stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+        .stat-value { font-family: var(--font-head); font-size: 32px; font-weight: 800; }
+        .stat-icon { position: absolute; right: 20px; top: 20px; font-size: 28px; opacity: .15; }
+
+        /* ─── TABLE ─── */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th {
+            text-align: left; font-size: 11px; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 1px;
+            color: var(--text-muted); padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        td { padding: 12px; border-bottom: 1px solid rgba(255,255,255,.04); font-size: 13px; }
+        tr:hover td { background: rgba(255,255,255,.02); }
+        .badge {
+            display: inline-flex; align-items: center;
+            padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 500;
+        }
+        .badge-purple { background: rgba(124,107,255,.15); color: var(--accent); }
+        .badge-green  { background: rgba(107,255,184,.15); color: var(--accent3); }
+        .badge-red    { background: rgba(255,77,109,.15);  color: var(--danger); }
+        .badge-yellow { background: rgba(255,209,102,.15); color: var(--warning); }
+        .badge-gray   { background: rgba(122,122,154,.15); color: var(--text-muted); }
+
+        /* ─── MODAL ─── */
+        .modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,.6);
+            backdrop-filter: blur(4px);
+            z-index: 500;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .modal {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+            width: 500px; max-width: 95vw;
+            max-height: 85vh; overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,.5);
+        }
+        .modal-title { font-family: var(--font-head); font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+        /* ─── PAGINATION ─── */
+        .pagination { display: flex; align-items: center; gap: 6px; justify-content: center; margin-top: 20px; }
+        .page-btn {
+            width: 32px; height: 32px; border-radius: 7px; border: 1px solid var(--border);
+            background: var(--surface2); color: var(--text-muted); cursor: pointer;
+            display: flex; align-items: center; justify-content: center; font-size: 12px;
+            transition: all .2s;
+        }
+        .page-btn:hover, .page-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+
+        /* ─── PRODUCTS GRID ─── */
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+        .product-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            cursor: pointer;
+            transition: all .2s;
+        }
+        .product-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(124,107,255,.15); }
+        .product-img {
+            width: 100%; aspect-ratio: 1;
+            background: var(--surface2);
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 36px; margin-bottom: 12px;
+        }
+        .product-name { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+        .product-price { color: var(--accent); font-weight: 700; font-size: 15px; }
+        .product-stock { font-size: 11px; color: var(--text-muted); }
+
+        /* ─── LOADING ─── */
+        .skeleton {
+            background: linear-gradient(90deg, var(--surface2) 25%, rgba(255,255,255,.05) 50%, var(--surface2) 75%);
+            background-size: 200%;
+            animation: shimmer 1.4s infinite;
+            border-radius: 6px;
+        }
+        @keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+        .spinner {
+            width: 20px; height: 20px;
+            border: 2px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin .7s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ─── SEARCH BAR ─── */
+        .search-wrap { position: relative; }
+        .search-wrap .form-input { padding-left: 36px; }
+        .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 14px; }
+
+        /* ─── EMPTY STATE ─── */
+        .empty-state {
+            text-align: center; padding: 60px 20px; color: var(--text-muted);
+        }
+        .empty-icon { font-size: 48px; margin-bottom: 12px; }
+        .empty-text { font-size: 14px; }
+
+        /* ─── PAGE VIEWS ─── */
+        .page-view { display: none; }
+        .page-view.active { display: block; }
+
+        /* ─── CART BADGE ─── */
+        .cart-badge {
+            background: var(--accent2); color: white;
+            border-radius: 50%; width: 18px; height: 18px;
+            font-size: 10px; display: inline-flex; align-items: center; justify-content: center;
+            font-weight: 700;
+        }
+
+        /* ─── DIVIDER ─── */
+        .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+        /* ─── RESPONSIVE ─── */
+        @media (max-width: 900px) {
+            :root { --sidebar-w: 0px; }
+            #sidebar { transform: translateX(-240px); }
+            #sidebar.open { transform: none; width: 240px; }
+            #main { margin-left: 0; }
+            .stats-grid { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 600px) {
+            .stats-grid { grid-template-columns: 1fr; }
+            #content { padding: 16px; }
+        }
+
+        /* ─── INCOME BAR CHART ─── */
+        .chart-bars { display: flex; align-items: flex-end; gap: 6px; height: 80px; margin-top: 12px; }
+        .chart-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .chart-bar {
+            width: 100%; background: linear-gradient(180deg, var(--accent), rgba(124,107,255,.3));
+            border-radius: 4px 4px 0 0; min-height: 4px;
+            transition: height .5s ease;
+        }
+        .chart-label { font-size: 9px; color: var(--text-muted); }
+
+        /* ─── TAG ─── */
+        .tag-list { display: flex; gap: 6px; flex-wrap: wrap; }
+        .tag { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px; font-size: 11px; }
+
+        /* ─── ORDER STATUS COLORS ─── */
+        .status-ORDER_CREATED  { color: var(--warning); }
+        .status-ORDER_CONFIRMED{ color: var(--accent); }
+        .status-DELIVERED      { color: var(--success); }
+        .status-CANCELLED      { color: var(--danger); }
+    </style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div id="toast-container"></div>
+
+<!-- AUTH OVERLAY -->
+<div id="auth-overlay">
+    <div class="auth-box">
+        <div class="auth-title">ShopUZ<span class="logo-dot">.</span></div>
+        <div class="auth-subtitle">Davom etish uchun tizimga kiring yoki ro'yxatdan o'ting</div>
+        <div class="auth-tabs">
+            <button class="auth-tab active" onclick="switchAuthTab('login')">Kirish</button>
+            <button class="auth-tab" onclick="switchAuthTab('register')">Ro'yxatdan o'tish</button>
+            <button class="auth-tab" onclick="switchAuthTab('reset')">Parol tiklash</button>
+        </div>
+
+        <!-- LOGIN -->
+        <div id="tab-login">
+            <div class="form-group">
+                <label class="form-label">Email</label>
+                <input id="login-email" class="form-input" type="email" placeholder="admin@gmail.com">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Parol</label>
+                <input id="login-password" class="form-input" type="password" placeholder="••••••••">
+            </div>
+            <button class="btn btn-primary btn-full" onclick="doLogin()" id="btn-login">Kirish</button>
+        </div>
+
+        <!-- REGISTER -->
+        <div id="tab-register" style="display:none">
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Ism</label>
+                    <input id="reg-first" class="form-input" placeholder="Ali">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Familiya</label>
+                    <input id="reg-last" class="form-input" placeholder="Karimov">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Email</label>
+                <input id="reg-email" class="form-input" type="email" placeholder="ali@example.com">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Telefon</label>
+                <input id="reg-phone" class="form-input" placeholder="+998901234567">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Parol</label>
+                <input id="reg-password" class="form-input" type="password" placeholder="••••••••">
+            </div>
+            <button class="btn btn-primary btn-full" onclick="doRegister()">Ro'yxatdan o'tish</button>
+        </div>
+
+        <!-- RESET -->
+        <div id="tab-reset" style="display:none">
+            <div id="reset-step1">
+                <div class="form-group">
+                    <label class="form-label">Email manzilingiz</label>
+                    <input id="reset-email" class="form-input" type="email" placeholder="email@example.com">
+                </div>
+                <button class="btn btn-primary btn-full" onclick="sendResetToken()">Tasdiqlash kodi yuborish</button>
+            </div>
+            <div id="reset-step2" style="display:none">
+                <div class="form-group">
+                    <label class="form-label">Token (emaildan)</label>
+                    <input id="reset-token" class="form-input" placeholder="token...">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Yangi parol</label>
+                    <input id="reset-newpass" class="form-input" type="password" placeholder="••••••••">
+                </div>
+                <button class="btn btn-primary btn-full" onclick="doResetPassword()">Parolni yangilash</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+
+    <!-- SIDEBAR -->
+    <nav id="sidebar">
+        <div class="sidebar-logo">Shop<span class="logo-dot">UZ</span></div>
+
+        <div style="padding: 12px 8px; flex:1; overflow-y:auto;">
+            <div class="sidebar-section">Bosh sahifa</div>
+            <button class="nav-item active" onclick="navigate('dashboard')" data-page="dashboard">
+                <span class="icon">📊</span> Dashboard
+            </button>
+
+            <div class="sidebar-section">Katalog</div>
+            <button class="nav-item" onclick="navigate('products')" data-page="products">
+                <span class="icon">📦</span> Mahsulotlar
+            </button>
+            <button class="nav-item" onclick="navigate('categories')" data-page="categories">
+                <span class="icon">🏷️</span> Kategoriyalar
+            </button>
+
+            <div class="sidebar-section">Savdo</div>
+            <button class="nav-item" onclick="navigate('orders')" data-page="orders">
+                <span class="icon">🛒</span> Buyurtmalar
+            </button>
+            <button class="nav-item" onclick="navigate('cart')" data-page="cart">
+                <span class="icon">🛍️</span> Savatcha
+            </button>
+
+            <div class="sidebar-section" id="admin-section" style="display:none">Admin</div>
+            <button class="nav-item" onclick="navigate('customers')" data-page="customers" id="nav-customers" style="display:none">
+                <span class="icon">👥</span> Mijozlar
+            </button>
+        </div>
+
+        <div class="sidebar-bottom">
+            <div id="user-info">
+                <div class="user-avatar" id="user-avatar">U</div>
+                <div>
+                    <div class="user-name" id="user-name-display">Foydalanuvchi</div>
+                    <div class="user-role" id="user-role-display">—</div>
+                </div>
+            </div>
+            <button class="btn btn-secondary btn-full" style="margin-top:12px" onclick="doLogout()">Chiqish</button>
+        </div>
+    </nav>
+
+    <!-- MAIN -->
+    <main id="main">
+        <header id="header">
+            <div class="page-title" id="header-title">Dashboard</div>
+            <div class="header-actions">
+                <button class="btn btn-secondary btn-sm" onclick="navigate('cart')">🛍️ Savatcha</button>
+                <button class="btn btn-primary btn-sm" id="header-action-btn" style="display:none"></button>
+            </div>
+        </header>
+
+        <div id="content">
+
+            <!-- ═══ DASHBOARD ═══ -->
+            <div class="page-view active" id="page-dashboard">
+                <div class="stats-grid">
+                    <div class="stat-card purple">
+                        <div class="stat-label">Mahsulotlar</div>
+                        <div class="stat-value" id="stat-products">—</div>
+                        <div class="stat-icon">📦</div>
+                    </div>
+                    <div class="stat-card pink">
+                        <div class="stat-label">Buyurtmalar</div>
+                        <div class="stat-value" id="stat-orders">—</div>
+                        <div class="stat-icon">🛒</div>
+                    </div>
+                    <div class="stat-card green">
+                        <div class="stat-label">Daromad ($)</div>
+                        <div class="stat-value" id="stat-income">—</div>
+                        <div class="stat-icon">💰</div>
+                    </div>
+                    <div class="stat-card yellow">
+                        <div class="stat-label">Mijozlar</div>
+                        <div class="stat-value" id="stat-customers">—</div>
+                        <div class="stat-icon">👥</div>
+                    </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Oylik daromad</div>
+                        </div>
+                        <div class="chart-bars" id="income-chart"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">So'nggi buyurtmalar</div>
+                            <button class="btn btn-secondary btn-sm" onclick="navigate('orders')">Barchasi →</button>
+                        </div>
+                        <div id="recent-orders-list"><div class="spinner" style="margin:20px auto;display:block"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══ PRODUCTS ═══ -->
+            <div class="page-view" id="page-products">
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; gap:12px; flex-wrap:wrap">
+                    <div class="search-wrap" style="flex:1; min-width:200px; max-width:360px">
+                        <span class="search-icon">🔍</span>
+                        <input class="form-input" id="product-search" placeholder="Mahsulot qidirish..." oninput="searchProducts(this.value)">
+                    </div>
+                    <div style="display:flex; gap:8px; align-items:center">
+                        <select class="form-input" id="cat-filter" onchange="filterByCategory(this.value)" style="width:auto">
+                            <option value="">Barcha kategoriyalar</option>
+                        </select>
+                        <button class="btn btn-primary" onclick="openProductModal()">+ Qo'shish</button>
+                    </div>
+                </div>
+                <div id="products-container" class="products-grid"></div>
+                <div class="pagination" id="products-pagination"></div>
+            </div>
+
+            <!-- ═══ CATEGORIES ═══ -->
+            <div class="page-view" id="page-categories">
+                <div style="display:flex; justify-content:space-between; margin-bottom:16px">
+                    <div style="font-size:13px; color:var(--text-muted)">Barcha kategoriyalar</div>
+                    <button class="btn btn-primary" onclick="openCategoryModal()" id="btn-add-category" style="display:none">+ Kategoriya qo'shish</button>
+                </div>
+                <div class="card">
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                            <tr><th>ID</th><th>Nomi</th><th>Tavsif</th><th>Ota-kategoriya</th><th>Holati</th><th id="cat-action-th"></th></tr>
+                            </thead>
+                            <tbody id="categories-tbody"></tbody>
+                        </table>
+                    </div>
+                    <div class="pagination" id="categories-pagination"></div>
+                </div>
+            </div>
+
+            <!-- ═══ ORDERS ═══ -->
+            <div class="page-view" id="page-orders">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Buyurtmalar</div>
+                        <button class="btn btn-primary btn-sm" onclick="openCreateOrderModal()">+ Yangi buyurtma</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                            <tr><th>ID</th><th>Mijoz</th><th>Mahsulotlar</th><th>Summa</th><th>Status</th><th>Amallar</th></tr>
+                            </thead>
+                            <tbody id="orders-tbody"></tbody>
+                        </table>
+                    </div>
+                    <div class="pagination" id="orders-pagination"></div>
+                </div>
+            </div>
+
+            <!-- ═══ CART ═══ -->
+            <div class="page-view" id="page-cart">
+                <div style="display:grid; grid-template-columns:1fr 320px; gap:20px; align-items:start">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Mening savatcham</div>
+                            <button class="btn btn-danger btn-sm" onclick="clearCart()">🗑️ Tozalash</button>
+                        </div>
+                        <div id="cart-items-list"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title" style="margin-bottom:16px">Hisob-kitob</div>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:8px">
+                            <span style="color:var(--text-muted)">Jami:</span>
+                            <span id="cart-total" style="font-weight:700">$0.00</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:16px">
+                            <span style="color:var(--text-muted)">Chegirma:</span>
+                            <span id="cart-discount" style="color:var(--success)">-$0.00</span>
+                        </div>
+                        <hr class="divider">
+                        <button class="btn btn-primary btn-full" onclick="proceedToPayment()">💳 To'lov qilish</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══ CUSTOMERS ═══ -->
+            <div class="page-view" id="page-customers">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Mijozlar</div>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                            <tr><th>ID</th><th>Ism</th><th>Email</th><th>Telefon</th><th>Rol</th><th>Amallar</th></tr>
+                            </thead>
+                            <tbody id="customers-tbody"></tbody>
+                        </table>
+                    </div>
+                    <div class="pagination" id="customers-pagination"></div>
+                </div>
+            </div>
+
+        </div><!-- /content -->
+    </main>
+</div><!-- /app -->
+
+<!-- ─── MODALS ─── -->
+
+<!-- Product Modal -->
+<div class="modal-overlay" id="product-modal" style="display:none">
+    <div class="modal">
+        <div class="modal-title" id="product-modal-title">Mahsulot qo'shish</div>
+        <input type="hidden" id="product-id">
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Nomi *</label>
+                <input class="form-input" id="p-name" placeholder="Mahsulot nomi">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Narxi ($) *</label>
+                <input class="form-input" type="number" id="p-price" placeholder="0.00" min="0">
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Tavsif *</label>
+            <input class="form-input" id="p-desc" placeholder="Mahsulot haqida...">
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Chegirma (%)</label>
+                <input class="form-input" type="number" id="p-discount" placeholder="0" min="0">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Miqdor (dona)</label>
+                <input class="form-input" type="number" id="p-qty" placeholder="0" min="0">
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Kategoriya *</label>
+            <select class="form-input" id="p-category"></select>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('product-modal')">Bekor</button>
+            <button class="btn btn-primary" onclick="saveProduct()">Saqlash</button>
+        </div>
+    </div>
+</div>
+
+<!-- Category Modal -->
+<div class="modal-overlay" id="category-modal" style="display:none">
+    <div class="modal">
+        <div class="modal-title" id="category-modal-title">Kategoriya qo'shish</div>
+        <input type="hidden" id="cat-id">
+        <div class="form-group">
+            <label class="form-label">Nomi *</label>
+            <input class="form-input" id="cat-name" placeholder="Kategoriya nomi">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Tavsif *</label>
+            <input class="form-input" id="cat-desc" placeholder="Kategoriya tavsifi">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Ota-kategoriya (ixtiyoriy)</label>
+            <select class="form-input" id="cat-parent">
+                <option value="">— Yo'q —</option>
+            </select>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('category-modal')">Bekor</button>
+            <button class="btn btn-primary" onclick="saveCategory()">Saqlash</button>
+        </div>
+    </div>
+</div>
+
+<!-- Order Create Modal -->
+<div class="modal-overlay" id="order-modal" style="display:none">
+    <div class="modal">
+        <div class="modal-title">Buyurtma berish</div>
+        <div class="form-group">
+            <label class="form-label">Manzil *</label>
+            <input class="form-input" id="order-street" placeholder="Ko'cha">
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Shahar *</label>
+                <input class="form-input" id="order-city" placeholder="Toshkent">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Davlat *</label>
+                <input class="form-input" id="order-state" placeholder="Uzbekistan">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Pochta indeksi *</label>
+                <input class="form-input" id="order-zip" placeholder="100000">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Mamlakat *</label>
+                <input class="form-input" id="order-country" placeholder="UZ">
+            </div>
+        </div>
+        <div id="order-items-preview" style="margin-top:12px"></div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('order-modal')">Bekor</button>
+            <button class="btn btn-primary" onclick="submitOrder()">Buyurtma berish</button>
+        </div>
+    </div>
+</div>
+
+<!-- Product Detail Modal -->
+<div class="modal-overlay" id="product-detail-modal" style="display:none">
+    <div class="modal">
+        <div class="product-img" style="width:100%; border-radius:10px; margin-bottom:16px; font-size:64px; display:flex; align-items:center; justify-content:center; background:var(--surface2); height:160px" id="pd-emoji">📦</div>
+        <div class="modal-title" id="pd-name"></div>
+        <p style="color:var(--text-muted); font-size:13px; margin:8px 0 16px" id="pd-desc"></p>
+        <div style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:16px">
+            <div><div class="form-label">Narx</div><div style="font-size:20px; font-weight:700; color:var(--accent)" id="pd-price"></div></div>
+            <div><div class="form-label">Chegirma</div><div style="font-size:20px; font-weight:700; color:var(--success)" id="pd-discount"></div></div>
+            <div><div class="form-label">Omborda</div><div style="font-size:20px; font-weight:700" id="pd-stock"></div></div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center">
+            <input type="number" class="form-input" id="pd-qty" value="1" min="1" style="width:80px">
+            <button class="btn btn-primary" onclick="addToCart()" style="flex:1">🛍️ Savatchaga</button>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('product-detail-modal')">Yopish</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ══════════════════════════════════════════════════════
+    //  CONFIG
+    // ══════════════════════════════════════════════════════
+    const BASE = 'http://localhost:8080/api/v1';
+    let TOKEN = localStorage.getItem('jwt') || null;
+    let CURRENT_USER = JSON.parse(localStorage.getItem('currentUser') || 'null');
+    let CURRENT_PAGE = 'dashboard';
+    let CART_DATA = null;
+    let SELECTED_PRODUCT = null;
+
+    // Pagination state
+    const pages = { products: 0, categories: 0, orders: 0, customers: 0 };
+    const PAGE_SIZE = 12;
+
+    // ══════════════════════════════════════════════════════
+    //  HELPERS
+    // ══════════════════════════════════════════════════════
+    function headers(json=true) {
+        const h = {};
+        if (json) h['Content-Type'] = 'application/json';
+        if (TOKEN) h['Authorization'] = 'Bearer ' + TOKEN;
+        return h;
+    }
+
+    async function api(method, path, body=null) {
+        const opts = { method, headers: headers() };
+        if (body) opts.body = JSON.stringify(body);
+        const res = await fetch(BASE + path, opts);
+        if (res.status === 401) { doLogout(); return null; }
+        if (!res.ok) {
+            let msg = 'Xatolik yuz berdi';
+            try { const d = await res.json(); msg = d.message || msg; } catch(e) {}
+            throw new Error(msg);
+        }
+        if (res.status === 204) return null;
+        try { return await res.json(); } catch { return null; }
+    }
+
+    function toast(msg, type='info') {
+        const el = document.createElement('div');
+        el.className = `toast ${type}`;
+        el.textContent = msg;
+        document.getElementById('toast-container').appendChild(el);
+        setTimeout(() => el.remove(), 4000);
+    }
+
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+
+    function isAdmin() { return CURRENT_USER?.role === 'ADMIN'; }
+
+    const PRODUCT_EMOJIS = ['📦','👗','👟','💻','📱','🎮','🏠','🎵','📚','🍎','⚽','🎨'];
+    function productEmoji(name='') {
+        const map = { laptop:'💻', phone:'📱', book:'📚', shoe:'👟', shirt:'👗', game:'🎮', food:'🍎', sport:'⚽', music:'🎵', art:'🎨', home:'🏠' };
+        const n = name.toLowerCase();
+        for (const [k,v] of Object.entries(map)) if (n.includes(k)) return v;
+        return PRODUCT_EMOJIS[name.charCodeAt(0) % PRODUCT_EMOJIS.length] || '📦';
+    }
+
+    function statusBadge(status) {
+        const map = { ORDER_CREATED:'badge-yellow', ORDER_CONFIRMED:'badge-purple', DELIVERED:'badge-green', CANCELLED:'badge-red' };
+        return `<span class="badge ${map[status]||'badge-gray'}">${status||'—'}</span>`;
+    }
+
+    // ══════════════════════════════════════════════════════
+    //  AUTH
+    // ══════════════════════════════════════════════════════
+    function switchAuthTab(tab) {
+        ['login','register','reset'].forEach(t => {
+            document.getElementById('tab-'+t).style.display = t===tab ? 'block' : 'none';
+        });
+        document.querySelectorAll('.auth-tab').forEach((el,i) => {
+            el.classList.toggle('active', ['login','register','reset'][i] === tab);
+        });
+    }
+
+    async function doLogin() {
+        const email = document.getElementById('login-email').value.trim();
+        const password = document.getElementById('login-password').value;
+        if (!email || !password) return toast('Email va parolni kiriting', 'warning');
+        const btn = document.getElementById('btn-login');
+        btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+        try {
+            const res = await fetch(BASE + '/auth/authenticate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+            if (!res.ok) throw new Error('Email yoki parol noto\'g\'ri');
+            const data = await res.json();
+            TOKEN = data.token || res.headers.get('Authorization')?.replace('Bearer ','');
+            if (!TOKEN) TOKEN = data; // plain string response
+            if (typeof TOKEN !== 'string') TOKEN = String(TOKEN);
+            localStorage.setItem('jwt', TOKEN);
+            CURRENT_USER = { email, role: data.role || 'USER', firstName: data.firstName || email, customerId: data.customerId, cartId: data.cartId };
+            localStorage.setItem('currentUser', JSON.stringify(CURRENT_USER));
+            initApp();
+            toast('Xush kelibsiz! 👋', 'success');
+        } catch(e) {
+            toast(e.message, 'error');
+        } finally {
+            btn.disabled = false; btn.textContent = 'Kirish';
+        }
+    }
+
+    async function doRegister() {
+        const body = {
+            firstName: document.getElementById('reg-first').value.trim(),
+            lastName:  document.getElementById('reg-last').value.trim(),
+            email:     document.getElementById('reg-email').value.trim(),
+            password:  document.getElementById('reg-password').value,
+            phoneNumber: document.getElementById('reg-phone').value.trim()
+        };
+        if (!body.firstName || !body.email || !body.password || !body.phoneNumber) return toast("Barcha maydonlarni to'ldiring", 'warning');
+        try {
+            const res = await fetch(BASE + '/customers', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            if (!res.ok) { const d = await res.json(); throw new Error(d.message || "Ro'yxatdan o'tishda xatolik"); }
+            const data = await res.json();
+            TOKEN = res.headers.get('Authorization')?.replace('Bearer ', '') || null;
+            if (TOKEN) {
+                localStorage.setItem('jwt', TOKEN);
+                CURRENT_USER = { email: body.email, role: 'USER', firstName: body.firstName, customerId: data.customerId };
+                localStorage.setItem('currentUser', JSON.stringify(CURRENT_USER));
+                initApp();
+                toast("Muvaffaqiyatli ro'yxatdan o'tdingiz!", 'success');
+            } else {
+                toast("Ro'yxatdan o'tdingiz! Iltimos kiring.", 'success');
+                switchAuthTab('login');
+            }
+        } catch(e) { toast(e.message, 'error'); }
+    }
+
+    async function sendResetToken() {
+        const email = document.getElementById('reset-email').value.trim();
+        if (!email) return toast('Email kiriting', 'warning');
+        try {
+            await fetch(BASE + '/auth/generate-reset-token', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email}) });
+            toast('Tasdiqlash kodi yuborildi! 📧', 'success');
+            document.getElementById('reset-step1').style.display = 'none';
+            document.getElementById('reset-step2').style.display = 'block';
+        } catch(e) { toast(e.message, 'error'); }
+    }
+
+    async function doResetPassword() {
+        const token = document.getElementById('reset-token').value.trim();
+        const newPassword = document.getElementById('reset-newpass').value;
+        if (!token || !newPassword) return toast("Barcha maydonlarni to'ldiring", 'warning');
+        try {
+            const res = await fetch(BASE + '/auth/reset-password', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({token, newPassword}) });
+            const d = await res.json();
+            if (d.success) { toast('Parol muvaffaqiyatli yangilandi ✅', 'success'); switchAuthTab('login'); }
+            else toast(d.message, 'error');
+        } catch(e) { toast(e.message, 'error'); }
+    }
+
+    function doLogout() {
+        TOKEN = null; CURRENT_USER = null;
+        localStorage.removeItem('jwt'); localStorage.removeItem('currentUser');
+        document.getElementById('auth-overlay').style.display = 'flex';
+        document.getElementById('app').style.display = 'none';
+    }
+
+    // ══════════════════════════════════════════════════════
+    //  INIT
+    // ══════════════════════════════════════════════════════
+    function initApp() {
+        document.getElementById('auth-overlay').style.display = 'none';
+        document.getElementById('app').style.display = 'flex';
+
+        // User info
+        const name = CURRENT_USER?.firstName || CURRENT_USER?.email || 'U';
+        document.getElementById('user-name-display').textContent = name;
+        document.getElementById('user-role-display').textContent = CURRENT_USER?.role || '—';
+        document.getElementById('user-avatar').textContent = name[0].toUpperCase();
+
+        // Admin sections
+        if (isAdmin()) {
+            document.getElementById('admin-section').style.display = 'block';
+            document.getElementById('nav-customers').style.display = 'flex';
+            document.getElementById('btn-add-category').style.display = 'inline-flex';
+            document.getElementById('cat-action-th').textContent = 'Amallar';
+        }
+
+        navigate('dashboard');
+        loadCategories();
+    }
+
+    // ══════════════════════════════════════════════════════
+    //  NAVIGATION
+    // ══════════════════════════════════════════════════════
+    const PAGE_TITLES = { dashboard:'Dashboard', products:'Mahsulotlar', categories:'Kategoriyalar', orders:'Buyurtmalar', cart:'Savatcha', customers:'Mijozlar' };
+    function navigate(page) {
+        CURRENT_PAGE = page;
+        document.querySelectorAll('.page-view').forEach(el => el.classList.remove('active'));
+        document.getElementById('page-'+page)?.classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+        document.querySelector(`[data-page="${page}"]`)?.classList.add('active');
+        document.getElementById('header-title').textContent = PAGE_TITLES[page] || page;
+        document.getElementById('header-action-btn').style.display = 'none';
+
+        const loaders = { dashboard: loadDashboard, products: loadProducts, categories: loadCategoriesPage, orders: loadOrders, cart: loadCart, customers: loadCustomers };
+        loaders[page]?.();
+    }
+
+    // ══════════════════════════════════════════════════════
+    //  DASHBOARD
+    // ══════════════════════════════════════════════════════
+    async function loadDashboard() {
+        try {
+            const [prods, orders] = await Promise.all([
+                api('GET', '/products/count'),
+                api('GET', '/orders/count').catch(()=>null)
+            ]);
+            document.getElementById('stat-products').textContent = prods ?? '—';
+            document.getElementById('stat-orders').textContent = orders ?? '—';
+        } catch(e) {}
+
+        if (isAdmin()) {
+            try {
+                const [income, customers] = await Promise.all([
+                    api('GET', '/orders/income'),
+                    api('GET', '/customers/count')
+                ]);
+                document.getElementById('stat-income').textContent = income != null ? '$'+Number(income).toLocaleString() : '—';
+                document.getElementById('stat-customers').textContent = customers ?? '—';
+                loadIncomeChart();
+            } catch(e) {}
+        }
+
+        loadRecentOrders();
+    }
+
+    async function loadIncomeChart() {
+        try {
+            const data = await api('GET', '/orders/income-by-month');
+            if (!data?.length) return;
+            const max = Math.max(...data.map(d=>d.income||0));
+            const el = document.getElementById('income-chart');
+            el.innerHTML = data.map(d => `
+      <div class="chart-bar-wrap">
+        <div class="chart-bar" style="height:${max?((d.income/max)*70):4}px" title="$${d.income}"></div>
+        <div class="chart-label">${d.month||''}</div>
+      </div>`).join('');
+        } catch(e) {}
+    }
+
+    async function loadRecentOrders() {
+        const el = document.getElementById('recent-orders-list');
+        try {
+            let data;
+            if (isAdmin()) data = await api('GET', '/orders/page?page=0&size=5');
+            else if (CURRENT_USER?.customerId) data = await api('GET', `/orders/customer/${CURRENT_USER.customerId}/page?page=0&size=5`);
+            if (!data?.content?.length) { el.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">Buyurtmalar yo\'q</div></div>'; return; }
+            el.innerHTML = data.content.map(o=>`
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border)">
+        <div>
+          <div style="font-weight:500; font-size:13px">#${o.orderId} — ${o.customer?.firstName||'—'}</div>
+          <div style="font-size:11px; color:var(--text-muted)">${o.orderItems?.length||0} ta mahsulot</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-weight:700; color:var(--accent)">$${(o.total||0).toFixed(2)}</div>
+          ${statusBadge(o.orderStatus)}
+        </div>
+      </div>`).join('');
+        } catch(e) { el.innerHTML = '<div style="color:var(--text-muted);padding:16px">Ma\'lumot topilmadi</div>'; }
+    }
+
+    // ══════════════════════════════════════════════════════
+    //  PRODUCTS
+    // ══════════════════════════════════════════════════════
+    let searchTimer = null;
+    async function loadProducts(catId=null) {
+        const container = document.getElementById('products-container');
+        container.innerHTML = [...Array(6)].map(()=>`<div class="product-card"><div class="product-img skeleton"></div><div class="skeleton" style="height:14px; margin-bottom:8px"></div><div class="skeleton" style="height:18px; width:60%"></div></div>`).join('');
+
+        try {
+            let data;
+            if (catId) data = await api('GET', `/products/category/${catId}/page?page=${pages.products}&size=${PAGE_SIZE}`);
+            else data = await api('GET', `/products/page?page=${pages.products}&size=${PAGE_SIZE}`);
+
+            renderProducts(data?.content || data || []);
+            renderPagination('products', data?.totalPages||1, pages.products, (p)=>{ pages.products=p; loadProducts(catId); });
+        } catch(e) { container.innerHTML = `<div class="empty-state"><div class="empty-icon">😔</div><div class="empty-text">${e.message}</div></div>`; }
+    }
+
+    function renderProducts(products) {
+        const container = document.getElementById('products-container');
+        if (!products?.length) { container.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">📦</div><div class="empty-text">Mahsulotlar topilmadi</div></div>'; return; }
+        container.innerHTML = products.map(p => `
+    <div class="product-card" onclick="openProductDetail(${JSON.stringify(JSON.stringify(p))})">
+      <div class="product-img">${productEmoji(p.name)}</div>
+      <div class="product-name">${p.name}</div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px">
+        <div class="product-price">$${p.price?.toFixed(2)||'0.00'}</div>
+        <div class="product-stock">${p.qtyInStock||0} dona</div>
+      </div>
+      ${p.discount>0 ? `<div style="font-size:11px; color:var(--success); margin-top:4px">-%${p.discount} chegirma</div>` : ''}
+      ${isAdmin() ? `<div style="display:flex; gap:6px; margin-top:10px" onclick="event.stopPropagation()">
+        <button class="btn btn-secondary btn-sm" style="flex:1" onclick="openProductModal(${JSON.stringify(JSON.stringify(p))})">✏️</button>
+        <button class="btn btn-danger btn-sm" style="flex:1" onclick="deleteProduct(${p.productId})">🗑️</button>
+      </div>` : ''}
+    </div>`).join('');
+    }
+
+    function openProductDetail(pStr) {
+        const p = JSON.parse(pStr);
+        SELECTED_PRODUCT = p;
+        document.getElementById('pd-name').textContent = p.name;
+        document.getElementById('pd-desc').textContent = p.description;
+        document.getElementById('pd-price').textContent = '$'+p.price?.toFixed(2);
+        document.getElementById('pd-discount').textContent = p.discount > 0 ? `-%${p.discount}` : 'Yo\'q';
+        document.getElementById('pd-stock').textContent = p.qtyInStock + ' dona';
+        document.getElementById('pd-emoji').textContent = productEmoji(p.name);
+        document.getElementById('pd-qty').value = 1;
+        openModal('product-detail-modal');
+    }
+
+    function searchProducts(val) {
+        clearTimeout(searchTimer);
+        if (!val.trim()) { loadProducts(); return; }
+        searchTimer = setTimeout(async () => {
+            try {
+                const data = await api('GET', `/products/search?searchKey=${encodeURIComponent(val)}&page=0&size=20`);
+                renderProducts(data);
+            } catch(e) { toast(e.message, 'error'); }
+        }, 400);
+    }
+
+    async function filterByCategory(catId) {
+        pages.products = 0;
+        loadProducts(catId || null);
+    }
+
+    async function openProductModal(pStr=null) {
+        const p = pStr ? JSON.parse(pStr) : null;
+        document.getElementById('product-modal-title').textContent = p ? 'Mahsulotni tahrirlash' : 'Yangi mahsulot';
+        document.getElementById('product-id').value = p?.productId || '';
+        document.getElementById('p-name').value = p?.name || '';
+        document.getElementById('p-price').value = p?.price || '';
+        document.getElementById('p-desc').value = p?.description || '';
+        document.getElementById('p-discount').value = p?.discount || 0;
+        document.getElementById('p-qty').value = p?.qtyInStock || 0;
+
+        // Load categories into select
+        const sel = document.getElementById('p-category');
+        sel.innerHTML = '<option value="">Kategoriya tanlang</option>';
+        try {
+            const cats = await api('GET', '/categories');
+            (cats||[]).forEach(c => sel.innerHTML += `<option value="${c.categoryId}" ${p?.categoryId==c.categoryId?'selected':''}>${c.name}</option>`);
+        } catch(e) {}
+        openModal('product-modal');
+    }
+
+    async function saveProduct() {
+        const id = document.getElementById('product-id').value;
+        const body = {
+            name: document.getElementById('p-name').value.trim(),
+            description: document.getElementById('p-desc').value.trim(),
+            price: parseFloat(document.getElementById('p-price').value)||0,
+            discount: parseFloat(document.getElementById('p-discount').value)||0,
+            qtyInStock: parseInt(document.getElementById('p-qty').value)||0,
+            categoryId: parseInt(document.getElementById('p-category').value)
+        };
+        if (!body.name || !body.description || !body.categoryId) return toast("Majburiy maydonlarni to'ldiring", 'warning');
+        try {
+            if (id) await api('PUT', `/products/${id}`, body);
+            else await api('POST', '/products', body);
+            toast(id ? 'Mahsulot yangilandi ✅' : 'Mahsulot qo\'shildi ✅', 'success');
+            closeModal('product-modal');
+            loadProducts();
+        } catch(e) { toast(e.message, 'error'); }
+    }
+
+    async function deleteProduct(id) {
+        if (!confirm('Haqiqatan ham o\'chirmoqchimisiz?')) return;
+        try {
+            await api('DELETE', `/products/${id}`);
+            toast('Mahsulot o\'chirildi', 'success');
+            loadProducts();
+        } catch(e) { toast(e.message, 'error'); }
+    }
+
+    // ══════════════════════════════════════════════════════
+    //  CATEGORIES
+    // ══════════════════════════════════════════════════════
+    let ALL_CATEGORIES = [];
+
+    async function loadCategories() {
+        try {
+            ALL_CATEGORIES = await api('GET', '/categories') || [];
+            // Populate filter
+            const sel = document.getElementById('cat-filter');
+            sel.innerHTML = '<option value="">Barcha kategoriyalar</option>';
+            ALL_CATEGORIES.forEach(c => sel.innerHTML += `<option value="${c.categoryId}">${c.name}</option>`);
+            // Populate parent selects
+            ['cat-parent', 'p-category'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const cur = el.value;
+                el.innerHTML = (id==='cat-parent' ? '<option value="">— Yo\'q —</option>' : '<option value="">Kategoriya tanlang</option>');
+                ALL_CATEGORIES.forEach(c => el.innerHTML += `<option value="${c.categoryId}" ${cur==c.categoryId?'selected':''}>${c.name}</option>`);
+            });
+        } catch(e) {}
+    }
+
+    async function loadCategoriesPage() {
+        const tbody = document.getElementById('categories-tbody');
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px"><span class="spinner"></span></td></tr>';
+        try {
+            const data = await api('GET', `/categories/page?page=${pages.categories}&size=10`);
+            const cats = data?.content || data || [];
+            if (!cats.length) { tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">🏷️</div><div class="empty-text">Kategoriyalar yo\'q</div></div></td></tr>'; return; }
+            tbody.innerHTML = cats.map(c => `
+      <tr>
+        <td>${c.categoryId}</td>
+        <td><b>${c.name}</b></td>
+        <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">${c.description||'—'}</td>
+        <td>${c.parentCategory?.categoryId ? `<span class="badge badge-gray">#${c.parentCategory.categoryId}</span>` : '—'}</td>
+        <td><span class="badge ${c.active?'badge-green':'badge-red'}">${c.active?'Faol':'Nofaol'}</span></td>
+        <td>${isAdmin() ? `<div style="display:flex; gap:6px">
+          <button class="btn btn-secondary btn-sm" onclick="openCategoryModal(${JSON.stringify(JSON.stringify(c))})">✏️</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteCategory(${c.categoryId})">🗑️</button>
+        </div>` : ''}</td>
+      </tr>`).join('');
+            renderPagination('categories', data?.totalPages||1, pages.categories, (p)=>{ pages.categories=p; loadCategoriesPage(); });
+        } catch(e) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger)">${e.message}</td></tr>`; }
+    }
+
+    function openCategoryModal(cStr=null) {
+        const c = cStr ? JSON.parse(cStr) : null;
+        document.getElementById('category-modal-title').textContent = c ? 'Kategoriyani tahrirlash' : 'Yangi kategoriya';
+        document.getElementById('cat-id').value = c?.categoryId || '';
+        document.getElementById('cat-name').value = c?.name || '';
+        document.getElementById('cat-desc').value = c?.description || '';
+        // Populate parent
+        const sel = document.getElementById('cat-parent');
+        sel.innerHTML = '<option value="">— Yo\'q —</option>';
+        ALL_CATEGORIES.forEach(cat => sel.innerHTML += `<option value="${cat.categoryId}" ${c?.parentCategory?.categoryId==cat.categoryId?'selected':''}>${cat.name}</option>`);
+        openModal('category-modal');
+    }
+
+    async function saveCategory() {
+        const id = document.getElementById('cat-id').value;
+        const parentId = document.getElementById('cat-parent').value;
+        const body = {
+            name: document.getElementById('cat-name').value.trim(),
+            description: document.getElementById('cat-desc').value.trim(),
+            parentCategory: parentId ? { categoryId: parseInt(parentId) } : null
+        };
+        if (!body.name || !body.description) return toast("Majburiy maydonlarni to'ldiring", 'warning');
+        try {
+            if (id) await api('PUT', `/categories/${id}`, body);
+            else await api('POST', '/categories', body);
+            toast(id ? 'Kategoriya yangilandi ✅' : 'Kategoriya qo\'shildi ✅', 'success');
+            closeModal('category-modal');
+            loadCategories();
+            loadCategoriesPage();
+        } catch(e) { toast(e.message, 'error'); }
+    }
+
+    async function deleteCategory(id) {
+        if (!confirm('Kategoriyani o\'chirmoqchimisiz?')) return;
+        try {
+            await api('DELETE', `/categories/${id}`);
+            toast('Kategoriya o\'chirildi', 'success');
+            loadCategories(); loadCategoriesPage();
+        } catch(e) { toast(e.message, 'error'); }
+    }
+
+    // ══════════════════════════════════════════════════════
+    //  ORDERS
+    // ══════════════════════════════════════════════════════
+    async function loadOrders() {
+        const tbody = document.getElementById('orders-tbody');
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px"><span class="spinner"></span></td></tr>';
+        try {
+            let data;
+            if (isAdmin()) data = await api('GET', `/orders/page?page=${pages.orders}&size=10`);
+            else if (CURRENT_USER?.customerId) data = await api('GET', `/orders/customer/${CURRENT_USER.customerId}/page?page=${pages.orders}&size=10`);
+            const orders = data?.content || [];
+            if (!orders.length) { tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">🛒</div><div class="empty-text">Buyurtmalar yo\'q</div></div></td></tr>'; return; }
+            tbody.innerHTML = orders.map(o => `
+      <tr>
+        <td><b>#${o.orderId}</b></td>
+        <td>${o.customer?.firstName||''} ${o.customer?.lastName||''}<br><span style="font-size:11px; color:var(--text-muted)">${o.customer?.email||''}</span></td>
+        <td>${o.orderItems?.length||0} ta</td>
+        <td style="color:var(--accent); font-weight:700">$${(o.total||0).toFixed(2)}</td>
+        <td>${statusBadge(o.orderStatus)}</td>
+        <td>
+          ${isAdmin() ? `<select class="form-input" style="width:auto; font-size:11px; padding:4px 8px" onchange="updateOrderStatus(${o.orderId}, this.value)">
+            ${['ORDER_CREATED','ORDER_CONFIRMED','DELIVERED','CANCELLED'].map(s=>`<option ${o.orderStatus===s?'selected':''}>${s}</option>`).join('')}
+          </select>` : ''}
+          <button class="btn btn-danger btn-sm" onclick="deleteOrder(${o.orderId})" style="margin-left:4px">🗑️</button>
+        </td>
+      </tr>`).join('');
+            renderPagination('orders', data?.totalPages||1, pages.orders, (p)=>{ pages.orders=p; loadOrders(); });
+        } catch(e) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger)">${e.message}</td></tr>`; }
+    }
+
+    async function updateOrderStatus(orderId, status) {
+        try {
+            await api('PUT', `/orders/${orderId}`, { orderStatus: status });
+            toast('Status yangilandi ✅', 'success');
+        } catch(e) { toast(e.message, 'error'); }
+    }
+
+    async function deleteOrder(id) {
+        if (!confirm('Buyurtmani o\'chirmoqchimisiz?')) return;
+        try {
+            await api('DELETE', `/orders/${id}`);
+            toast('Buyurtma o\'chirildi', 'success');
+            loadOrders();
+        } catch(e) { toast(e.message, 'error'); }
+    }
+
+    function openCreateOrderModal() {
+        if (!CART_DATA?.shoppingCartItems?.length) {
+            toast('Avval savatchaga mahsulot qo\'shing!', 'warning');
+            navigate('cart'); return;
+        }
+        document.getElementById('order-items-preview').innerHTML = `
+    <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px">Savatcha tarkibi:</div>
+    ${CART_DATA.shoppingCartItems.map(i=>`<div style="display:flex; justify-content:space-between; font-size:12px; padding:4px 0">
+      <span>${i.product?.name||'Mahsulot'}</span><span style="color:var(--accent)">x${i.quantity}</span>
+    </div>`).join('')}`;
+        openModal('order-modal');
+    }
+
+    async function submitOrder() {
+        const street = document.getElementById('order-street').value.trim();
+        const city   = document.getElementById('order-city').value.trim();
+        const state  = document.getElementById('order-state').value.trim();
+        const zip    = document.getElementById('order-zip').value.trim();
+        const country= document.getElementById('order-country').value.trim();
+        if (!street||!city||!state||!zip||!country) return toast("Manzil maydonlarini to'ldiring", 'warning');
+        if (!CART_DATA?.shoppingCartItems?.length) return toast('Savatcha bo\'sh', 'warning');
+        const body = {
+            customer: { customerId: CURRENT_USER.customerId },
+            orderItems: CART_DATA.shoppingCartItems.map(i=>({ product: { productId: i.product?.productId }, quantity: i.quantity })),
+            address: { street, city, state, zipCode: zip, country },
+            orderStatus: 'ORDER_CREATED'
+        };
+        try {
+            await api('POST', '/orders', body);
+            toast('Buyurtma muvaffaqiyatli berildi! 🎉', 'success');
+            closeModal('order-modal');
+            loadOrders();
+        } catch(e) { toast(e.message, 'error'); }
+    }
+
+    // ══════════════════════════════════════════════════════
+    //  CART
+    // ══════════════════════════════════════════════════════
+    async function loadCart() {
+        if (!CURRENT_USER?.customerId) { document.getElementById('cart-items-list').innerHTML = '<div class="empty-state"><div class="empty-icon">🔒</div><div class="empty-text">Savatcha uchun tizimga kiring</div></div>'; return; }
+        try {
+            CART_DATA = await api('GET', `/shopping-cart/customer/${CURRENT_USER.customerId}`);
+            renderCart();
+        } catch(e) {
+            // Cart may not exist, show empty
+            CART_DATA = null;
+            document.getElementById('cart-items-list').innerHTML = '<div class="empty-state"><div class="empty-icon">🛍️</div><div class="empty-text">Savatcha bo\'sh. Mahsulotlar sahifasiga o\'ting!</div></div>';
+            document.getElementById('cart-total').textContent = '$0.00';
+            document.getElementById('cart-discount').textContent = '-$0.00';
+        }
+    }
+
+    function renderCart() {
+        const el = document.getElementById('cart-items-list');
+        if (!CART_DATA?.shoppingCartItems?.length) {
+            el.innerHTML = '<div class="empty-state"><div class="empty-icon">🛍️</div><div class="empty-text">Savatcha bo\'sh</div></div>';
+            document.getElementById('cart-total').textContent = '$0.00';
+            document.getElementById('cart-discount').textContent = '-$0.00';
+            return;
+        }
+        el.innerHTML = CART_DATA.shoppingCartItems.map(item => `
+    <div style="display:flex; align-items:center; gap:14px; padding:14px 0; border-bottom:1px solid var(--border)">
+      <div style="font-size:32px; width:48px; text-align:center">${productEmoji(item.product?.name||'')}</div>
+      <div style="flex:1">
+        <div style="font-weight:600; font-size:13px">${item.product?.name||'Mahsulot'}</div>
+        <div style="color:var(--accent); font-size:13px">$${item.product?.price?.toFixed(2)||'0.00'}</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px">
+        <button class="btn btn-secondary btn-sm" onclick="updateCartItemQty(${item.cartItemId}, ${item.quantity-1})">−</button>
+        <span style="font-weight:600; min-width:24px; text-align:center">${item.quantity}</span>
+        <button class="btn btn-secondary btn-sm" onclick="updateCartItemQty(${item.cartItemId}, ${item.quantity+1})">+</button>
+        <button class="btn btn-danger btn-sm" onclick="removeCartItem(${item.cartItemId})">🗑️</button>
+      </div>
+    </div>`).join('');
+        document.getElementById('cart-total').textContent = '$' + (CART_DATA.total||0).toFixed(2);
+        document.getElementById('cart-discount').textContent = '-$' + (CART_DATA.discount||0).toFixed(2);
+    }
+
+    async function addToCart() {
+        if (!CURRENT_USER?.customerId) return toast('Tizimga kiring', 'warning');
+        if (!SELECTED_PRODUCT) return;
+        const qty = parseInt(document.getElementById('pd-qty').value) || 1;
+        try {
+            // Ensure cart exists
+            if (!CART_DATA) {
+                CART_DATA = await api('POST', `/shopping-cart/customer/${CURRENT_USER.customerId}`, {
+                    total: 0, discount: 0, shoppingCartItems: []
+                });
+            }
+            await api('POST', `/shopping-cart/${CART_DATA.cartId}/items`, {
+                product: { productId: SELECTED_PRODUCT.productId },
+                quantity: qty
+            });
+            toast(`"${SELECTED_PRODUCT.name}" savatchaga qo'shildi! 🛍️`, 'success');
+            closeModal('product-detail-modal');
+            // Refresh cart silently
+            CART_DATA = await api('GET', `/shopping-cart/customer/${CURRENT_USER.customerId}`);
+        } catch(e) { toast(e.message, 'error'); }
+    }
+
+    async function updateCartItemQty(itemId, qty) {
+        if (qty < 1) { removeCartItem(itemId); return; }
+        try {
+            await api('PUT', `/shopping-cart/${CART_DATA.cartId}/items/${itemId}`, { quantity: qty, product: CART_DATA.shoppingCartItems.find(i=>i.cartItemId===itemId)?.product });
+            CART_DATA = await api('GET', `/shopping-cart/customer/${CURRENT_USER.customerId}`);
+            renderCart();
+        } catch(e) { toast(e.message, 'error'); }
+    }
+
+    async function removeCartItem(itemId) {
+        try {
+            await api('DELETE', `/shopping-cart/${CART_DATA.cartId}/items/${itemId}`);
+            CART_DATA = await api('GET', `/shopping-cart/customer/${CURRENT_USER.customerId}`);
+            renderCart();
+            toast('Mahsulot savatchadan olib tashlandi', 'success');
+        } catch(e) { toast(e.message, 'error'); }
+    }
+
+    async function clearCart() {
+        if (!CART_DATA) return;
+        if (!confirm("Savatchani tozalamoqchimisiz?")) return;
+        try {
+            await api('DELETE', `/shopping-cart/customer/${CURRENT_USER.customerId}`);
+            CART_DATA = null;
+            renderCart();
+            toast('Savatcha tozalandi', 'success');
+        } catch(e) { toast(e.message, 'error'); }
+    }
+
+    async function proceedToPayment() {
+        if (!CART_DATA?.shoppingCartItems?.length) return toast('Savatcha bo\'sh', 'warning');
+        try {
+            const url = await api('POST', '/payment/session', CART_DATA);
+            if (url) { toast('To\'lov sahifasi ochilyapti...', 'success'); window.open(url, '_blank'); }
+            else toast("To'lov sessiyasi yaratildi", 'success');
+        } catch(e) { toast(e.message, 'error'); }
+    }
+
+    // ══════════════════════════════════════════════════════
+    //  CUSTOMERS (ADMIN)
+    // ══════════════════════════════════════════════════════
+    async function loadCustomers() {
+        if (!isAdmin()) return;
+        const tbody = document.getElementById('customers-tbody');
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px"><span class="spinner"></span></td></tr>';
+        try {
+            const data = await api('GET', `/customers/page?page=${pages.customers}&size=10`);
+            const customers = data?.content || [];
+            if (!customers.length) { tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">👥</div><div class="empty-text">Mijozlar yo\'q</div></div></td></tr>'; return; }
+            tbody.innerHTML = customers.map(c => `
+      <tr>
+        <td>${c.customerId}</td>
+        <td>${c.firstName} ${c.lastName}</td>
+        <td>${c.email}</td>
+        <td>${c.phoneNumber||'—'}</td>
+        <td><span class="badge ${c.role==='ADMIN'?'badge-purple':'badge-green'}">${c.role||'USER'}</span></td>
+        <td>
+          <button class="btn btn-danger btn-sm" onclick="deleteCustomer(${c.customerId})">🗑️</button>
+        </td>
+      </tr>`).join('');
+            renderPagination('customers', data?.totalPages||1, pages.customers, (p)=>{ pages.customers=p; loadCustomers(); });
+        } catch(e) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger)">${e.message}</td></tr>`; }
+    }
+
+    async function deleteCustomer(id) {
+        if (!confirm('Mijozni o\'chirmoqchimisiz?')) return;
+        try {
+            await api('DELETE', `/customers/${id}`);
+            toast('Mijoz o\'chirildi', 'success');
+            loadCustomers();
+        } catch(e) { toast(e.message, 'error'); }
+    }
+
+    // ══════════════════════════════════════════════════════
+    //  PAGINATION
+    // ══════════════════════════════════════════════════════
+    function renderPagination(key, totalPages, currentPage, cb) {
+        const el = document.getElementById(`${key}-pagination`);
+        if (!el || totalPages <= 1) { if(el) el.innerHTML=''; return; }
+        let html = `<button class="page-btn" onclick="(${cb.toString()})(${Math.max(0,currentPage-1)})" ${currentPage===0?'disabled':''}>‹</button>`;
+        for (let i=0; i<totalPages; i++) {
+            if (totalPages>7 && Math.abs(i-currentPage)>2 && i!==0 && i!==totalPages-1) {
+                if (Math.abs(i-currentPage)===3) html += '<span style="color:var(--text-muted);padding:0 4px">…</span>';
+                continue;
+            }
+            html += `<button class="page-btn ${i===currentPage?'active':''}" onclick="(${cb.toString()})(${i})">${i+1}</button>`;
+        }
+        html += `<button class="page-btn" onclick="(${cb.toString()})(${Math.min(totalPages-1,currentPage+1)})" ${currentPage===totalPages-1?'disabled':''}>›</button>`;
+        el.innerHTML = html;
+    }
+
+    // ══════════════════════════════════════════════════════
+    //  STARTUP
+    // ══════════════════════════════════════════════════════
+    window.addEventListener('load', () => {
+        if (TOKEN && CURRENT_USER) initApp();
+    });
+</script>
+</body>
+</html>

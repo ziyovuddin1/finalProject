@@ -144,11 +144,11 @@ public class ApplicationInitializer implements ApplicationListener<ApplicationRe
         if (categoryRepo.count() == 0) {
             byte[] imageByte1, imageByte2, imageByte3, imageByte4, imageByte5;
 
-            try (InputStream is1 = new ClassPathResource("static/finalproject/Electronics.jpeg").getInputStream();
-                 InputStream is2 = new ClassPathResource("static/finalproject/Balls.jpeg").getInputStream();
-                 InputStream is3 = new ClassPathResource("static/finalproject/Laptops.jpeg").getInputStream();
-                 InputStream is4 = new ClassPathResource("static/finalproject/Dolls.jpeg").getInputStream();
-                 InputStream is5 = new ClassPathResource("static/finalproject/Smartphones.jpeg").getInputStream()) {
+            try (InputStream is1 = new ClassPathResource("templates/finalproject/Electronics.jpeg").getInputStream();
+                 InputStream is2 = new ClassPathResource("templates/finalproject/Balls.jpeg").getInputStream();
+                 InputStream is3 = new ClassPathResource("templates/finalproject/Laptops.jpeg").getInputStream();
+                 InputStream is4 = new ClassPathResource("templates/finalproject/Dolls.jpeg").getInputStream();
+                 InputStream is5 = new ClassPathResource("templates/finalproject/Smartphones.jpeg").getInputStream()) {
 
                 imageByte1 = is1.readAllBytes();
                 imageByte2 = is2.readAllBytes();
@@ -193,11 +193,11 @@ public class ApplicationInitializer implements ApplicationListener<ApplicationRe
         // ===== PRODUCTS =====
         if (productRepo.count() == 0) {
                 byte[] prodImg1, prodImg2, prodImg3, prodImg4, prodImg5;
-                try (InputStream is1 = new ClassPathResource("static/finalproject/Samsung phones.jpeg").getInputStream();
-                     InputStream is2 = new ClassPathResource("static/finalproject/Dell laptops.jpeg").getInputStream();
-                     InputStream is3 = new ClassPathResource("static/finalproject/Laptops.jpeg").getInputStream();
-                     InputStream is4 = new ClassPathResource("static/finalproject/Apple phones.jpeg").getInputStream();
-                     InputStream is5 = new ClassPathResource("static/finalproject/Baby dolls.jpeg").getInputStream()) {
+                try (InputStream is1 = new ClassPathResource("templates/finalproject/Samsung phones.jpeg").getInputStream();
+                     InputStream is2 = new ClassPathResource("templates/finalproject/Dell laptops.jpeg").getInputStream();
+                     InputStream is3 = new ClassPathResource("templates/finalproject/Laptops.jpeg").getInputStream();
+                     InputStream is4 = new ClassPathResource("templates/finalproject/Apple phones.jpeg").getInputStream();
+                     InputStream is5 = new ClassPathResource("templates/finalproject/Baby dolls.jpeg").getInputStream()) {
 
                     prodImg1 = is1.readAllBytes();
                     prodImg2 = is2.readAllBytes();

@@ -1020,7 +1020,7 @@ public class MainClassBot extends TelegramLongPollingBot {
     public void sendCategoryPhoto(Long chatId, String text, PhotosEnum photo, InlineKeyboardMarkup markup) {
         try {
             InputStream is = getClass().getClassLoader()
-                    .getResourceAsStream("static/finalproject/" + photo.getUrl().replace("static/finalproject/", ""));
+                    .getResourceAsStream("templates/finalproject/" + photo.getUrl().replace("templates/finalproject/", ""));
             if (is != null) {
                 SendPhoto message = new SendPhoto();
                 message.setChatId(chatId.toString());

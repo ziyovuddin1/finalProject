@@ -39,7 +39,15 @@ public class WebSecurityConfig {
             "/api/v1/products/**",
             "/api/v1/category/**",
             "/api/v1/customer/**",
-            "/"
+            "/",
+            "/index.html",
+            "/login.html",
+            "/register.html",
+            "/cart.html",
+            "/categories.html",
+            "/products.html",
+            "/orders.html",
+            "/assets/**"
     };
 
     @Bean
