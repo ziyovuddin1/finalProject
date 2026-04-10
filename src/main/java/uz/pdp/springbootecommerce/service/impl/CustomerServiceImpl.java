@@ -74,7 +74,7 @@ public class CustomerServiceImpl implements CustomerService {
         try{
             sendWelcomeEmail(newUser.getEmail(), newCustomer.getFirstName());
         } catch (MessagingException e) {
-            throw new APIException("Failed to send welcome email");
+            System.err.println("Failed to send welcome email: " + e.getMessage());
         }
 
         return customerToDto(newCustomer);

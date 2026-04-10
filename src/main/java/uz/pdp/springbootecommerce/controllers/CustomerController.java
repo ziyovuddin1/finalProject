@@ -6,6 +6,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import uz.pdp.springbootecommerce.dtos.ApiResponse;
@@ -81,6 +83,14 @@ public class CustomerController {
         if (customer == null) {
             return ResponseEntity.notFound().build();
         }
+        return ResponseEntity.ok(customer);
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<CustomerDto> getCurrentCustomer(
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        CustomerDto customer = this.customerService.getCustomerByEmail(userDetails.getUsername());
         return ResponseEntity.ok(customer);
     }
 

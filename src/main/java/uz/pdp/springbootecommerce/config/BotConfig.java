@@ -2,11 +2,13 @@ package uz.pdp.springbootecommerce.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import uz.pdp.springbootecommerce.bot.MainClassBot;
 import uz.pdp.springbootecommerce.repo.OrderRepo;
 import uz.pdp.springbootecommerce.service.impl.*;
 
 @Configuration
+@Profile("!dev")
 public class BotConfig {
 
     private final UserServiceImpl userService;

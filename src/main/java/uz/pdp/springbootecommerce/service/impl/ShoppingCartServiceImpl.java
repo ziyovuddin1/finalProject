@@ -154,8 +154,9 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
 
 
     @Override
+    @Transactional(readOnly = true)
     public ShoppingCartDto getCart(Long customerId) {
-        ShoppingCart cart = shoppingCartRepo.findByCustomerCustomerId(customerId)
+        ShoppingCart cart = shoppingCartRepo.findByCustomer_CustomerIdFetchItems(customerId)
                 .orElseGet(() -> {
                     ShoppingCart newCart = new ShoppingCart();
                     newCart.setCustomer(customerRepo.findById(customerId)

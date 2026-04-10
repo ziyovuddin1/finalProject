@@ -575,7 +575,7 @@
                         <select class="form-input" id="cat-filter" onchange="filterByCategory(this.value)" style="width:auto">
                             <option value="">Barcha kategoriyalar</option>
                         </select>
-                        <button class="btn btn-primary" onclick="openProductModal()">+ Qo'shish</button>
+                        <button class="btn btn-primary" onclick="openProductModal()" id="btn-add-product" style="display:none">+ Qo'shish</button>
                     </div>
                 </div>
                 <div id="products-container" class="products-grid"></div>
@@ -794,45 +794,63 @@
 </div>
 
 <script>
-    // ══════════════════════════════════════════════════════
-    //  CONFIG
-    // ══════════════════════════════════════════════════════
-    const BASE = 'http://localhost:8080/api/v1';
+    const BASE = '/api/v1';
     let TOKEN = localStorage.getItem('jwt') || null;
     let CURRENT_USER = JSON.parse(localStorage.getItem('currentUser') || 'null');
     let CURRENT_PAGE = 'dashboard';
     let CART_DATA = null;
     let SELECTED_PRODUCT = null;
+    let ALL_CATEGORIES = [];
+    let searchTimer = null;
 
-    // Pagination state
     const pages = { products: 0, categories: 0, orders: 0, customers: 0 };
     const PAGE_SIZE = 12;
+    const PRODUCT_EMOJIS = ['📦', '👗', '👟', '💻', '📱', '🎮', '🏠', '🎵', '📚', '🍎', '⚽', '🎨'];
+    const PAGE_TITLES = {
+        dashboard: 'Dashboard',
+        products: 'Mahsulotlar',
+        categories: 'Kategoriyalar',
+        orders: 'Buyurtmalar',
+        cart: 'Savatcha',
+        customers: 'Mijozlar'
+    };
 
-    // ══════════════════════════════════════════════════════
-    //  HELPERS
-    // ══════════════════════════════════════════════════════
-    function headers(json=true) {
+    function headers(json = true) {
         const h = {};
         if (json) h['Content-Type'] = 'application/json';
         if (TOKEN) h['Authorization'] = 'Bearer ' + TOKEN;
         return h;
     }
 
-    async function api(method, path, body=null) {
+    async function parseResponse(res) {
+        if (res.status === 204) return null;
+        const contentType = res.headers.get('Content-Type') || '';
+        if (contentType.includes('application/json')) return await res.json();
+        const text = await res.text();
+        if (!text) return null;
+        try { return JSON.parse(text); } catch { return text; }
+    }
+
+    async function api(method, path, body = null) {
         const opts = { method, headers: headers() };
         if (body) opts.body = JSON.stringify(body);
         const res = await fetch(BASE + path, opts);
-        if (res.status === 401) { doLogout(); return null; }
+        if (res.status === 401) {
+            doLogout();
+            return null;
+        }
         if (!res.ok) {
             let msg = 'Xatolik yuz berdi';
-            try { const d = await res.json(); msg = d.message || msg; } catch(e) {}
+            try {
+                const data = await parseResponse(res);
+                msg = data?.message || data?.error || (typeof data === 'string' ? data : msg);
+            } catch (e) {}
             throw new Error(msg);
         }
-        if (res.status === 204) return null;
-        try { return await res.json(); } catch { return null; }
+        return await parseResponse(res);
     }
 
-    function toast(msg, type='info') {
+    function toast(msg, type = 'info') {
         const el = document.createElement('div');
         el.className = `toast ${type}`;
         el.textContent = msg;
@@ -840,42 +858,72 @@
         setTimeout(() => el.remove(), 4000);
     }
 
-    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
-    function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+    function closeModal(id) {
+        document.getElementById(id).style.display = 'none';
+    }
 
-    function isAdmin() { return CURRENT_USER?.role === 'ADMIN'; }
+    function openModal(id) {
+        document.getElementById(id).style.display = 'flex';
+    }
 
-    const PRODUCT_EMOJIS = ['📦','👗','👟','💻','📱','🎮','🏠','🎵','📚','🍎','⚽','🎨'];
-    function productEmoji(name='') {
-        const map = { laptop:'💻', phone:'📱', book:'📚', shoe:'👟', shirt:'👗', game:'🎮', food:'🍎', sport:'⚽', music:'🎵', art:'🎨', home:'🏠' };
+    function isAdmin() {
+        return CURRENT_USER?.role === 'ADMIN';
+    }
+
+    function serializeForInline(value) {
+        return encodeURIComponent(JSON.stringify(value));
+    }
+
+    function deserializeInline(value) {
+        return JSON.parse(decodeURIComponent(value));
+    }
+
+    function productEmoji(name = '') {
+        const map = { laptop: '💻', phone: '📱', book: '📚', shoe: '👟', shirt: '👗', game: '🎮', food: '🍎', sport: '⚽', music: '🎵', art: '🎨', home: '🏠' };
         const n = name.toLowerCase();
-        for (const [k,v] of Object.entries(map)) if (n.includes(k)) return v;
+        for (const [k, v] of Object.entries(map)) if (n.includes(k)) return v;
         return PRODUCT_EMOJIS[name.charCodeAt(0) % PRODUCT_EMOJIS.length] || '📦';
     }
 
     function statusBadge(status) {
-        const map = { ORDER_CREATED:'badge-yellow', ORDER_CONFIRMED:'badge-purple', DELIVERED:'badge-green', CANCELLED:'badge-red' };
-        return `<span class="badge ${map[status]||'badge-gray'}">${status||'—'}</span>`;
+        const map = { ORDER_CREATED: 'badge-yellow', ORDER_CONFIRMED: 'badge-purple', DELIVERED: 'badge-green', CANCELLED: 'badge-red' };
+        return `<span class="badge ${map[status] || 'badge-gray'}">${status || '—'}</span>`;
     }
 
-    // ══════════════════════════════════════════════════════
-    //  AUTH
-    // ══════════════════════════════════════════════════════
     function switchAuthTab(tab) {
-        ['login','register','reset'].forEach(t => {
-            document.getElementById('tab-'+t).style.display = t===tab ? 'block' : 'none';
+        ['login', 'register', 'reset'].forEach(t => {
+            document.getElementById('tab-' + t).style.display = t === tab ? 'block' : 'none';
         });
-        document.querySelectorAll('.auth-tab').forEach((el,i) => {
-            el.classList.toggle('active', ['login','register','reset'][i] === tab);
+        document.querySelectorAll('.auth-tab').forEach((el, i) => {
+            el.classList.toggle('active', ['login', 'register', 'reset'][i] === tab);
         });
+    }
+
+    async function fetchCurrentUserProfile() {
+        const profile = await api('GET', '/customers/me');
+        if (!profile) throw new Error('Profil olinmadi');
+        CURRENT_USER = {
+            customerId: profile.customerId,
+            firstName: profile.firstName,
+            lastName: profile.lastName,
+            email: profile.email,
+            phoneNumber: profile.phoneNumber,
+            role: profile.role || 'USER',
+            cartId: profile.shoppingCart?.cartId || null
+        };
+        localStorage.setItem('currentUser', JSON.stringify(CURRENT_USER));
+        return CURRENT_USER;
     }
 
     async function doLogin() {
         const email = document.getElementById('login-email').value.trim();
         const password = document.getElementById('login-password').value;
         if (!email || !password) return toast('Email va parolni kiriting', 'warning');
+
         const btn = document.getElementById('btn-login');
-        btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span>';
+
         try {
             const res = await fetch(BASE + '/auth/authenticate', {
                 method: 'POST',
@@ -883,43 +931,71 @@
                 body: JSON.stringify({ email, password })
             });
             if (!res.ok) throw new Error('Email yoki parol noto\'g\'ri');
-            const data = await res.json();
-            TOKEN = data.token || res.headers.get('Authorization')?.replace('Bearer ','');
-            if (!TOKEN) TOKEN = data; // plain string response
-            if (typeof TOKEN !== 'string') TOKEN = String(TOKEN);
+
+            const data = await parseResponse(res);
+            TOKEN = res.headers.get('Authorization')?.replace('Bearer ', '') || null;
+            if (!TOKEN && typeof data === 'string') TOKEN = data;
+            if (!TOKEN && data?.token) TOKEN = data.token;
+            if (!TOKEN) throw new Error('Token olinmadi');
+
             localStorage.setItem('jwt', TOKEN);
-            CURRENT_USER = { email, role: data.role || 'USER', firstName: data.firstName || email, customerId: data.customerId, cartId: data.cartId };
-            localStorage.setItem('currentUser', JSON.stringify(CURRENT_USER));
+            if (data?.customerId && data?.role) {
+                CURRENT_USER = {
+                    customerId: data.customerId,
+                    firstName: data.firstName,
+                    lastName: data.lastName,
+                    email: data.email,
+                    phoneNumber: data.phoneNumber,
+                    role: data.role,
+                    cartId: data.cartId || null
+                };
+                localStorage.setItem('currentUser', JSON.stringify(CURRENT_USER));
+            } else {
+                await fetchCurrentUserProfile();
+            }
             initApp();
             toast('Xush kelibsiz! 👋', 'success');
-        } catch(e) {
+        } catch (e) {
             toast(e.message, 'error');
         } finally {
-            btn.disabled = false; btn.textContent = 'Kirish';
+            btn.disabled = false;
+            btn.textContent = 'Kirish';
         }
     }
 
     async function doRegister() {
         const body = {
             firstName: document.getElementById('reg-first').value.trim(),
-            lastName:  document.getElementById('reg-last').value.trim(),
-            email:     document.getElementById('reg-email').value.trim(),
-            password:  document.getElementById('reg-password').value,
+            lastName: document.getElementById('reg-last').value.trim(),
+            email: document.getElementById('reg-email').value.trim(),
+            password: document.getElementById('reg-password').value,
             phoneNumber: document.getElementById('reg-phone').value.trim()
         };
-        if (!body.firstName || !body.email || !body.password || !body.phoneNumber) return toast("Barcha maydonlarni to'ldiring", 'warning');
+        if (!body.firstName || !body.lastName || !body.email || !body.password || !body.phoneNumber) {
+            return toast("Barcha maydonlarni to'ldiring", 'warning');
+        }
+
         try {
             const res = await fetch(BASE + '/customers', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(body)
             });
-            if (!res.ok) { const d = await res.json(); throw new Error(d.message || "Ro'yxatdan o'tishda xatolik"); }
-            const data = await res.json();
+            const data = await parseResponse(res);
+            if (!res.ok) throw new Error(data?.message || "Ro'yxatdan o'tishda xatolik");
+
             TOKEN = res.headers.get('Authorization')?.replace('Bearer ', '') || null;
             if (TOKEN) {
                 localStorage.setItem('jwt', TOKEN);
-                CURRENT_USER = { email: body.email, role: 'USER', firstName: body.firstName, customerId: data.customerId };
+                CURRENT_USER = {
+                    customerId: data.customerId,
+                    firstName: data.firstName || body.firstName,
+                    lastName: data.lastName || body.lastName,
+                    email: data.email || body.email,
+                    phoneNumber: data.phoneNumber || body.phoneNumber,
+                    role: data.role || 'USER',
+                    cartId: data.shoppingCart?.cartId || null
+                };
                 localStorage.setItem('currentUser', JSON.stringify(CURRENT_USER));
                 initApp();
                 toast("Muvaffaqiyatli ro'yxatdan o'tdingiz!", 'success');
@@ -927,212 +1003,262 @@
                 toast("Ro'yxatdan o'tdingiz! Iltimos kiring.", 'success');
                 switchAuthTab('login');
             }
-        } catch(e) { toast(e.message, 'error'); }
+        } catch (e) {
+            toast(e.message, 'error');
+        }
     }
 
     async function sendResetToken() {
         const email = document.getElementById('reset-email').value.trim();
         if (!email) return toast('Email kiriting', 'warning');
         try {
-            await fetch(BASE + '/auth/generate-reset-token', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email}) });
+            const res = await fetch(BASE + '/auth/generate-reset-token', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email })
+            });
+            const data = await parseResponse(res);
+            if (!res.ok) throw new Error(data?.message || 'Token yuborilmadi');
             toast('Tasdiqlash kodi yuborildi! 📧', 'success');
             document.getElementById('reset-step1').style.display = 'none';
             document.getElementById('reset-step2').style.display = 'block';
-        } catch(e) { toast(e.message, 'error'); }
+        } catch (e) {
+            toast(e.message, 'error');
+        }
     }
 
     async function doResetPassword() {
         const token = document.getElementById('reset-token').value.trim();
         const newPassword = document.getElementById('reset-newpass').value;
         if (!token || !newPassword) return toast("Barcha maydonlarni to'ldiring", 'warning');
+
         try {
-            const res = await fetch(BASE + '/auth/reset-password', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({token, newPassword}) });
-            const d = await res.json();
-            if (d.success) { toast('Parol muvaffaqiyatli yangilandi ✅', 'success'); switchAuthTab('login'); }
-            else toast(d.message, 'error');
-        } catch(e) { toast(e.message, 'error'); }
+            const res = await fetch(BASE + '/auth/reset-password', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ token, newPassword })
+            });
+            const data = await parseResponse(res);
+            if (!res.ok || !data?.success) throw new Error(data?.message || 'Parol yangilanmadi');
+            toast('Parol muvaffaqiyatli yangilandi ✅', 'success');
+            switchAuthTab('login');
+        } catch (e) {
+            toast(e.message, 'error');
+        }
     }
 
     function doLogout() {
-        TOKEN = null; CURRENT_USER = null;
-        localStorage.removeItem('jwt'); localStorage.removeItem('currentUser');
+        TOKEN = null;
+        CURRENT_USER = null;
+        CART_DATA = null;
+        localStorage.removeItem('jwt');
+        localStorage.removeItem('currentUser');
         document.getElementById('auth-overlay').style.display = 'flex';
         document.getElementById('app').style.display = 'none';
     }
 
-    // ══════════════════════════════════════════════════════
-    //  INIT
-    // ══════════════════════════════════════════════════════
     function initApp() {
         document.getElementById('auth-overlay').style.display = 'none';
         document.getElementById('app').style.display = 'flex';
 
-        // User info
         const name = CURRENT_USER?.firstName || CURRENT_USER?.email || 'U';
         document.getElementById('user-name-display').textContent = name;
         document.getElementById('user-role-display').textContent = CURRENT_USER?.role || '—';
         document.getElementById('user-avatar').textContent = name[0].toUpperCase();
 
-        // Admin sections
-        if (isAdmin()) {
-            document.getElementById('admin-section').style.display = 'block';
-            document.getElementById('nav-customers').style.display = 'flex';
-            document.getElementById('btn-add-category').style.display = 'inline-flex';
-            document.getElementById('cat-action-th').textContent = 'Amallar';
-        }
+        document.getElementById('admin-section').style.display = isAdmin() ? 'block' : 'none';
+        document.getElementById('nav-customers').style.display = isAdmin() ? 'flex' : 'none';
+        document.getElementById('btn-add-category').style.display = isAdmin() ? 'inline-flex' : 'none';
+        document.getElementById('btn-add-product').style.display = isAdmin() ? 'inline-flex' : 'none';
+        document.getElementById('cat-action-th').textContent = isAdmin() ? 'Amallar' : '';
 
         navigate('dashboard');
         loadCategories();
     }
 
-    // ══════════════════════════════════════════════════════
-    //  NAVIGATION
-    // ══════════════════════════════════════════════════════
-    const PAGE_TITLES = { dashboard:'Dashboard', products:'Mahsulotlar', categories:'Kategoriyalar', orders:'Buyurtmalar', cart:'Savatcha', customers:'Mijozlar' };
     function navigate(page) {
         CURRENT_PAGE = page;
         document.querySelectorAll('.page-view').forEach(el => el.classList.remove('active'));
-        document.getElementById('page-'+page)?.classList.add('active');
+        document.getElementById('page-' + page)?.classList.add('active');
         document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
         document.querySelector(`[data-page="${page}"]`)?.classList.add('active');
         document.getElementById('header-title').textContent = PAGE_TITLES[page] || page;
         document.getElementById('header-action-btn').style.display = 'none';
 
-        const loaders = { dashboard: loadDashboard, products: loadProducts, categories: loadCategoriesPage, orders: loadOrders, cart: loadCart, customers: loadCustomers };
+        const loaders = {
+            dashboard: loadDashboard,
+            products: loadProducts,
+            categories: loadCategoriesPage,
+            orders: loadOrders,
+            cart: loadCart,
+            customers: loadCustomers
+        };
         loaders[page]?.();
     }
 
-    // ══════════════════════════════════════════════════════
-    //  DASHBOARD
-    // ══════════════════════════════════════════════════════
     async function loadDashboard() {
         try {
-            const [prods, orders] = await Promise.all([
-                api('GET', '/products/count'),
-                api('GET', '/orders/count').catch(()=>null)
-            ]);
-            document.getElementById('stat-products').textContent = prods ?? '—';
-            document.getElementById('stat-orders').textContent = orders ?? '—';
-        } catch(e) {}
+            const productsCount = await api('GET', '/products/count');
+            document.getElementById('stat-products').textContent = productsCount ?? '—';
+        } catch (e) {}
 
         if (isAdmin()) {
             try {
-                const [income, customers] = await Promise.all([
+                const [ordersCount, income, customersCount] = await Promise.all([
+                    api('GET', '/orders/count'),
                     api('GET', '/orders/income'),
                     api('GET', '/customers/count')
                 ]);
-                document.getElementById('stat-income').textContent = income != null ? '$'+Number(income).toLocaleString() : '—';
-                document.getElementById('stat-customers').textContent = customers ?? '—';
+                document.getElementById('stat-orders').textContent = ordersCount ?? '—';
+                document.getElementById('stat-income').textContent = income != null ? '$' + Number(income).toLocaleString() : '—';
+                document.getElementById('stat-customers').textContent = customersCount ?? '—';
                 loadIncomeChart();
-            } catch(e) {}
+            } catch (e) {}
+        } else {
+            document.getElementById('stat-orders').textContent = '—';
+            document.getElementById('stat-income').textContent = '—';
+            document.getElementById('stat-customers').textContent = '—';
         }
 
         loadRecentOrders();
     }
 
     async function loadIncomeChart() {
+        const el = document.getElementById('income-chart');
         try {
             const data = await api('GET', '/orders/income-by-month');
-            if (!data?.length) return;
-            const max = Math.max(...data.map(d=>d.income||0));
-            const el = document.getElementById('income-chart');
+            if (!data?.length) {
+                el.innerHTML = '<div class="empty-state"><div class="empty-text">Daromad ma\'lumoti yo\'q</div></div>';
+                return;
+            }
+            const max = Math.max(...data.map(d => d.income || 0));
             el.innerHTML = data.map(d => `
-      <div class="chart-bar-wrap">
-        <div class="chart-bar" style="height:${max?((d.income/max)*70):4}px" title="$${d.income}"></div>
-        <div class="chart-label">${d.month||''}</div>
-      </div>`).join('');
-        } catch(e) {}
+                <div class="chart-bar-wrap">
+                    <div class="chart-bar" style="height:${max ? (d.income / max) * 70 : 4}px" title="$${d.income}"></div>
+                    <div class="chart-label">${d.month || ''}</div>
+                </div>
+            `).join('');
+        } catch (e) {
+            el.innerHTML = '<div class="empty-state"><div class="empty-text">Daromad ma\'lumoti yuklanmadi</div></div>';
+        }
     }
 
     async function loadRecentOrders() {
         const el = document.getElementById('recent-orders-list');
         try {
-            let data;
+            let data = null;
             if (isAdmin()) data = await api('GET', '/orders/page?page=0&size=5');
             else if (CURRENT_USER?.customerId) data = await api('GET', `/orders/customer/${CURRENT_USER.customerId}/page?page=0&size=5`);
-            if (!data?.content?.length) { el.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">Buyurtmalar yo\'q</div></div>'; return; }
-            el.innerHTML = data.content.map(o=>`
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border)">
-        <div>
-          <div style="font-weight:500; font-size:13px">#${o.orderId} — ${o.customer?.firstName||'—'}</div>
-          <div style="font-size:11px; color:var(--text-muted)">${o.orderItems?.length||0} ta mahsulot</div>
-        </div>
-        <div style="text-align:right">
-          <div style="font-weight:700; color:var(--accent)">$${(o.total||0).toFixed(2)}</div>
-          ${statusBadge(o.orderStatus)}
-        </div>
-      </div>`).join('');
-        } catch(e) { el.innerHTML = '<div style="color:var(--text-muted);padding:16px">Ma\'lumot topilmadi</div>'; }
+
+            if (!data?.content?.length) {
+                el.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">Buyurtmalar yo\'q</div></div>';
+                return;
+            }
+
+            el.innerHTML = data.content.map(o => `
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border)">
+                    <div>
+                        <div style="font-weight:500; font-size:13px">#${o.orderId} — ${o.customer?.firstName || '—'}</div>
+                        <div style="font-size:11px; color:var(--text-muted)">${o.orderItems?.length || 0} ta mahsulot</div>
+                    </div>
+                    <div style="text-align:right">
+                        <div style="font-weight:700; color:var(--accent)">$${(o.total || 0).toFixed(2)}</div>
+                        ${statusBadge(o.orderStatus)}
+                    </div>
+                </div>
+            `).join('');
+        } catch (e) {
+            el.innerHTML = '<div class="empty-state"><div class="empty-text">Ma\'lumot topilmadi</div></div>';
+        }
     }
 
-    // ══════════════════════════════════════════════════════
-    //  PRODUCTS
-    // ══════════════════════════════════════════════════════
-    let searchTimer = null;
-    async function loadProducts(catId=null) {
+    async function loadProducts(catId = null) {
         const container = document.getElementById('products-container');
-        container.innerHTML = [...Array(6)].map(()=>`<div class="product-card"><div class="product-img skeleton"></div><div class="skeleton" style="height:14px; margin-bottom:8px"></div><div class="skeleton" style="height:18px; width:60%"></div></div>`).join('');
+        container.innerHTML = [...Array(6)].map(() => `
+            <div class="product-card">
+                <div class="product-img skeleton"></div>
+                <div class="skeleton" style="height:14px; margin-bottom:8px"></div>
+                <div class="skeleton" style="height:18px; width:60%"></div>
+            </div>
+        `).join('');
 
         try {
             let data;
             if (catId) data = await api('GET', `/products/category/${catId}/page?page=${pages.products}&size=${PAGE_SIZE}`);
             else data = await api('GET', `/products/page?page=${pages.products}&size=${PAGE_SIZE}`);
-
             renderProducts(data?.content || data || []);
-            renderPagination('products', data?.totalPages||1, pages.products, (p)=>{ pages.products=p; loadProducts(catId); });
-        } catch(e) { container.innerHTML = `<div class="empty-state"><div class="empty-icon">😔</div><div class="empty-text">${e.message}</div></div>`; }
+            renderPagination('products', data?.totalPages || 1, pages.products, page => {
+                pages.products = page;
+                loadProducts(catId);
+            });
+        } catch (e) {
+            container.innerHTML = `<div class="empty-state"><div class="empty-icon">😔</div><div class="empty-text">${e.message}</div></div>`;
+        }
     }
 
     function renderProducts(products) {
         const container = document.getElementById('products-container');
-        if (!products?.length) { container.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">📦</div><div class="empty-text">Mahsulotlar topilmadi</div></div>'; return; }
+        if (!products?.length) {
+            container.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">📦</div><div class="empty-text">Mahsulotlar topilmadi</div></div>';
+            return;
+        }
+
         container.innerHTML = products.map(p => `
-    <div class="product-card" onclick="openProductDetail(${JSON.stringify(JSON.stringify(p))})">
-      <div class="product-img">${productEmoji(p.name)}</div>
-      <div class="product-name">${p.name}</div>
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px">
-        <div class="product-price">$${p.price?.toFixed(2)||'0.00'}</div>
-        <div class="product-stock">${p.qtyInStock||0} dona</div>
-      </div>
-      ${p.discount>0 ? `<div style="font-size:11px; color:var(--success); margin-top:4px">-%${p.discount} chegirma</div>` : ''}
-      ${isAdmin() ? `<div style="display:flex; gap:6px; margin-top:10px" onclick="event.stopPropagation()">
-        <button class="btn btn-secondary btn-sm" style="flex:1" onclick="openProductModal(${JSON.stringify(JSON.stringify(p))})">✏️</button>
-        <button class="btn btn-danger btn-sm" style="flex:1" onclick="deleteProduct(${p.productId})">🗑️</button>
-      </div>` : ''}
-    </div>`).join('');
+            <div class="product-card" onclick='openProductDetail(${JSON.stringify(serializeForInline(p))})'>
+                <div class="product-img">${productEmoji(p.name)}</div>
+                <div class="product-name">${p.name}</div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px">
+                    <div class="product-price">$${p.price?.toFixed(2) || '0.00'}</div>
+                    <div class="product-stock">${p.qtyInStock || 0} dona</div>
+                </div>
+                ${p.discount > 0 ? `<div style="font-size:11px; color:var(--success); margin-top:4px">-%${p.discount} chegirma</div>` : ''}
+                ${isAdmin() ? `
+                    <div style="display:flex; gap:6px; margin-top:10px" onclick="event.stopPropagation()">
+                        <button class="btn btn-secondary btn-sm" style="flex:1" onclick='openProductModal(${JSON.stringify(serializeForInline(p))})'>✏️</button>
+                        <button class="btn btn-danger btn-sm" style="flex:1" onclick="deleteProduct(${p.productId})">🗑️</button>
+                    </div>
+                ` : ''}
+            </div>
+        `).join('');
     }
 
-    function openProductDetail(pStr) {
-        const p = JSON.parse(pStr);
+    function openProductDetail(serialized) {
+        const p = deserializeInline(serialized);
         SELECTED_PRODUCT = p;
         document.getElementById('pd-name').textContent = p.name;
         document.getElementById('pd-desc').textContent = p.description;
-        document.getElementById('pd-price').textContent = '$'+p.price?.toFixed(2);
+        document.getElementById('pd-price').textContent = '$' + (p.price || 0).toFixed(2);
         document.getElementById('pd-discount').textContent = p.discount > 0 ? `-%${p.discount}` : 'Yo\'q';
-        document.getElementById('pd-stock').textContent = p.qtyInStock + ' dona';
+        document.getElementById('pd-stock').textContent = `${p.qtyInStock || 0} dona`;
         document.getElementById('pd-emoji').textContent = productEmoji(p.name);
         document.getElementById('pd-qty').value = 1;
         openModal('product-detail-modal');
     }
 
-    function searchProducts(val) {
+    function searchProducts(value) {
         clearTimeout(searchTimer);
-        if (!val.trim()) { loadProducts(); return; }
+        if (!value.trim()) {
+            loadProducts();
+            return;
+        }
         searchTimer = setTimeout(async () => {
             try {
-                const data = await api('GET', `/products/search?searchKey=${encodeURIComponent(val)}&page=0&size=20`);
-                renderProducts(data);
-            } catch(e) { toast(e.message, 'error'); }
+                const data = await api('GET', `/products/search?searchKey=${encodeURIComponent(value)}&page=0&size=20`);
+                renderProducts(data || []);
+            } catch (e) {
+                toast(e.message, 'error');
+            }
         }, 400);
     }
 
-    async function filterByCategory(catId) {
+    function filterByCategory(catId) {
         pages.products = 0;
         loadProducts(catId || null);
     }
 
-    async function openProductModal(pStr=null) {
-        const p = pStr ? JSON.parse(pStr) : null;
+    async function openProductModal(serialized = null) {
+        if (!isAdmin()) return toast('Faqat admin mahsulot qo\'sha oladi', 'warning');
+        const p = serialized ? deserializeInline(serialized) : null;
         document.getElementById('product-modal-title').textContent = p ? 'Mahsulotni tahrirlash' : 'Yangi mahsulot';
         document.getElementById('product-id').value = p?.productId || '';
         document.getElementById('p-name').value = p?.name || '';
@@ -1141,66 +1267,74 @@
         document.getElementById('p-discount').value = p?.discount || 0;
         document.getElementById('p-qty').value = p?.qtyInStock || 0;
 
-        // Load categories into select
         const sel = document.getElementById('p-category');
         sel.innerHTML = '<option value="">Kategoriya tanlang</option>';
         try {
             const cats = await api('GET', '/categories');
-            (cats||[]).forEach(c => sel.innerHTML += `<option value="${c.categoryId}" ${p?.categoryId==c.categoryId?'selected':''}>${c.name}</option>`);
-        } catch(e) {}
+            (cats || []).forEach(c => {
+                sel.innerHTML += `<option value="${c.categoryId}" ${p?.categoryId === c.categoryId ? 'selected' : ''}>${c.name}</option>`;
+            });
+        } catch (e) {}
         openModal('product-modal');
     }
 
     async function saveProduct() {
+        if (!isAdmin()) return toast('Faqat admin mahsulot saqlay oladi', 'warning');
+
         const id = document.getElementById('product-id').value;
         const body = {
             name: document.getElementById('p-name').value.trim(),
             description: document.getElementById('p-desc').value.trim(),
-            price: parseFloat(document.getElementById('p-price').value)||0,
-            discount: parseFloat(document.getElementById('p-discount').value)||0,
-            qtyInStock: parseInt(document.getElementById('p-qty').value)||0,
-            categoryId: parseInt(document.getElementById('p-category').value)
+            price: parseFloat(document.getElementById('p-price').value) || 0,
+            discount: parseFloat(document.getElementById('p-discount').value) || 0,
+            qtyInStock: parseInt(document.getElementById('p-qty').value, 10) || 0,
+            categoryId: parseInt(document.getElementById('p-category').value, 10)
         };
+
         if (!body.name || !body.description || !body.categoryId) return toast("Majburiy maydonlarni to'ldiring", 'warning');
+
         try {
             if (id) await api('PUT', `/products/${id}`, body);
             else await api('POST', '/products', body);
             toast(id ? 'Mahsulot yangilandi ✅' : 'Mahsulot qo\'shildi ✅', 'success');
             closeModal('product-modal');
             loadProducts();
-        } catch(e) { toast(e.message, 'error'); }
+        } catch (e) {
+            toast(e.message, 'error');
+        }
     }
 
     async function deleteProduct(id) {
+        if (!isAdmin()) return toast('Faqat admin mahsulot o\'chira oladi', 'warning');
         if (!confirm('Haqiqatan ham o\'chirmoqchimisiz?')) return;
         try {
             await api('DELETE', `/products/${id}`);
             toast('Mahsulot o\'chirildi', 'success');
             loadProducts();
-        } catch(e) { toast(e.message, 'error'); }
+        } catch (e) {
+            toast(e.message, 'error');
+        }
     }
-
-    // ══════════════════════════════════════════════════════
-    //  CATEGORIES
-    // ══════════════════════════════════════════════════════
-    let ALL_CATEGORIES = [];
 
     async function loadCategories() {
         try {
             ALL_CATEGORIES = await api('GET', '/categories') || [];
-            // Populate filter
-            const sel = document.getElementById('cat-filter');
-            sel.innerHTML = '<option value="">Barcha kategoriyalar</option>';
-            ALL_CATEGORIES.forEach(c => sel.innerHTML += `<option value="${c.categoryId}">${c.name}</option>`);
-            // Populate parent selects
+            const filter = document.getElementById('cat-filter');
+            filter.innerHTML = '<option value="">Barcha kategoriyalar</option>';
+            ALL_CATEGORIES.forEach(c => {
+                filter.innerHTML += `<option value="${c.categoryId}">${c.name}</option>`;
+            });
+
             ['cat-parent', 'p-category'].forEach(id => {
                 const el = document.getElementById(id);
                 if (!el) return;
-                const cur = el.value;
-                el.innerHTML = (id==='cat-parent' ? '<option value="">— Yo\'q —</option>' : '<option value="">Kategoriya tanlang</option>');
-                ALL_CATEGORIES.forEach(c => el.innerHTML += `<option value="${c.categoryId}" ${cur==c.categoryId?'selected':''}>${c.name}</option>`);
+                const current = el.value;
+                el.innerHTML = id === 'cat-parent' ? '<option value="">— Yo\'q —</option>' : '<option value="">Kategoriya tanlang</option>';
+                ALL_CATEGORIES.forEach(c => {
+                    el.innerHTML += `<option value="${c.categoryId}" ${String(current) === String(c.categoryId) ? 'selected' : ''}>${c.name}</option>`;
+                });
             });
-        } catch(e) {}
+        } catch (e) {}
     }
 
     async function loadCategoriesPage() {
@@ -1209,43 +1343,57 @@
         try {
             const data = await api('GET', `/categories/page?page=${pages.categories}&size=10`);
             const cats = data?.content || data || [];
-            if (!cats.length) { tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">🏷️</div><div class="empty-text">Kategoriyalar yo\'q</div></div></td></tr>'; return; }
+            if (!cats.length) {
+                tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">🏷️</div><div class="empty-text">Kategoriyalar yo\'q</div></div></td></tr>';
+                return;
+            }
             tbody.innerHTML = cats.map(c => `
-      <tr>
-        <td>${c.categoryId}</td>
-        <td><b>${c.name}</b></td>
-        <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">${c.description||'—'}</td>
-        <td>${c.parentCategory?.categoryId ? `<span class="badge badge-gray">#${c.parentCategory.categoryId}</span>` : '—'}</td>
-        <td><span class="badge ${c.active?'badge-green':'badge-red'}">${c.active?'Faol':'Nofaol'}</span></td>
-        <td>${isAdmin() ? `<div style="display:flex; gap:6px">
-          <button class="btn btn-secondary btn-sm" onclick="openCategoryModal(${JSON.stringify(JSON.stringify(c))})">✏️</button>
-          <button class="btn btn-danger btn-sm" onclick="deleteCategory(${c.categoryId})">🗑️</button>
-        </div>` : ''}</td>
-      </tr>`).join('');
-            renderPagination('categories', data?.totalPages||1, pages.categories, (p)=>{ pages.categories=p; loadCategoriesPage(); });
-        } catch(e) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger)">${e.message}</td></tr>`; }
+                <tr>
+                    <td>${c.categoryId}</td>
+                    <td><b>${c.name}</b></td>
+                    <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">${c.description || '—'}</td>
+                    <td>${c.parentCategory?.categoryId ? `<span class="badge badge-gray">#${c.parentCategory.categoryId}</span>` : '—'}</td>
+                    <td><span class="badge ${c.active ? 'badge-green' : 'badge-red'}">${c.active ? 'Faol' : 'Nofaol'}</span></td>
+                    <td>${isAdmin() ? `
+                        <div style="display:flex; gap:6px">
+                            <button class="btn btn-secondary btn-sm" onclick='openCategoryModal(${JSON.stringify(serializeForInline(c))})'>✏️</button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteCategory(${c.categoryId})">🗑️</button>
+                        </div>
+                    ` : ''}</td>
+                </tr>
+            `).join('');
+            renderPagination('categories', data?.totalPages || 1, pages.categories, page => {
+                pages.categories = page;
+                loadCategoriesPage();
+            });
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger)">${e.message}</td></tr>`;
+        }
     }
 
-    function openCategoryModal(cStr=null) {
-        const c = cStr ? JSON.parse(cStr) : null;
+    function openCategoryModal(serialized = null) {
+        if (!isAdmin()) return toast('Faqat admin kategoriya qo\'sha oladi', 'warning');
+        const c = serialized ? deserializeInline(serialized) : null;
         document.getElementById('category-modal-title').textContent = c ? 'Kategoriyani tahrirlash' : 'Yangi kategoriya';
         document.getElementById('cat-id').value = c?.categoryId || '';
         document.getElementById('cat-name').value = c?.name || '';
         document.getElementById('cat-desc').value = c?.description || '';
-        // Populate parent
         const sel = document.getElementById('cat-parent');
         sel.innerHTML = '<option value="">— Yo\'q —</option>';
-        ALL_CATEGORIES.forEach(cat => sel.innerHTML += `<option value="${cat.categoryId}" ${c?.parentCategory?.categoryId==cat.categoryId?'selected':''}>${cat.name}</option>`);
+        ALL_CATEGORIES.forEach(cat => {
+            sel.innerHTML += `<option value="${cat.categoryId}" ${c?.parentCategory?.categoryId === cat.categoryId ? 'selected' : ''}>${cat.name}</option>`;
+        });
         openModal('category-modal');
     }
 
     async function saveCategory() {
+        if (!isAdmin()) return toast('Faqat admin kategoriya saqlay oladi', 'warning');
         const id = document.getElementById('cat-id').value;
         const parentId = document.getElementById('cat-parent').value;
         const body = {
             name: document.getElementById('cat-name').value.trim(),
             description: document.getElementById('cat-desc').value.trim(),
-            parentCategory: parentId ? { categoryId: parseInt(parentId) } : null
+            parentCategory: parentId ? { categoryId: parseInt(parentId, 10) } : null
         };
         if (!body.name || !body.description) return toast("Majburiy maydonlarni to'ldiring", 'warning');
         try {
@@ -1255,53 +1403,73 @@
             closeModal('category-modal');
             loadCategories();
             loadCategoriesPage();
-        } catch(e) { toast(e.message, 'error'); }
+        } catch (e) {
+            toast(e.message, 'error');
+        }
     }
 
     async function deleteCategory(id) {
+        if (!isAdmin()) return toast('Faqat admin kategoriya o\'chira oladi', 'warning');
         if (!confirm('Kategoriyani o\'chirmoqchimisiz?')) return;
         try {
             await api('DELETE', `/categories/${id}`);
             toast('Kategoriya o\'chirildi', 'success');
-            loadCategories(); loadCategoriesPage();
-        } catch(e) { toast(e.message, 'error'); }
+            loadCategories();
+            loadCategoriesPage();
+        } catch (e) {
+            toast(e.message, 'error');
+        }
     }
 
-    // ══════════════════════════════════════════════════════
-    //  ORDERS
-    // ══════════════════════════════════════════════════════
     async function loadOrders() {
         const tbody = document.getElementById('orders-tbody');
         tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px"><span class="spinner"></span></td></tr>';
         try {
-            let data;
+            let data = null;
             if (isAdmin()) data = await api('GET', `/orders/page?page=${pages.orders}&size=10`);
             else if (CURRENT_USER?.customerId) data = await api('GET', `/orders/customer/${CURRENT_USER.customerId}/page?page=${pages.orders}&size=10`);
+
             const orders = data?.content || [];
-            if (!orders.length) { tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">🛒</div><div class="empty-text">Buyurtmalar yo\'q</div></div></td></tr>'; return; }
+            if (!orders.length) {
+                tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">🛒</div><div class="empty-text">Buyurtmalar yo\'q</div></div></td></tr>';
+                return;
+            }
+
             tbody.innerHTML = orders.map(o => `
-      <tr>
-        <td><b>#${o.orderId}</b></td>
-        <td>${o.customer?.firstName||''} ${o.customer?.lastName||''}<br><span style="font-size:11px; color:var(--text-muted)">${o.customer?.email||''}</span></td>
-        <td>${o.orderItems?.length||0} ta</td>
-        <td style="color:var(--accent); font-weight:700">$${(o.total||0).toFixed(2)}</td>
-        <td>${statusBadge(o.orderStatus)}</td>
-        <td>
-          ${isAdmin() ? `<select class="form-input" style="width:auto; font-size:11px; padding:4px 8px" onchange="updateOrderStatus(${o.orderId}, this.value)">
-            ${['ORDER_CREATED','ORDER_CONFIRMED','DELIVERED','CANCELLED'].map(s=>`<option ${o.orderStatus===s?'selected':''}>${s}</option>`).join('')}
-          </select>` : ''}
-          <button class="btn btn-danger btn-sm" onclick="deleteOrder(${o.orderId})" style="margin-left:4px">🗑️</button>
-        </td>
-      </tr>`).join('');
-            renderPagination('orders', data?.totalPages||1, pages.orders, (p)=>{ pages.orders=p; loadOrders(); });
-        } catch(e) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger)">${e.message}</td></tr>`; }
+                <tr>
+                    <td><b>#${o.orderId}</b></td>
+                    <td>${o.customer?.firstName || ''} ${o.customer?.lastName || ''}<br><span style="font-size:11px; color:var(--text-muted)">${o.customer?.email || ''}</span></td>
+                    <td>${o.orderItems?.length || 0} ta</td>
+                    <td style="color:var(--accent); font-weight:700">$${(o.total || 0).toFixed(2)}</td>
+                    <td>${statusBadge(o.orderStatus)}</td>
+                    <td>
+                        ${isAdmin() ? `
+                            <select class="form-input" style="width:auto; font-size:11px; padding:4px 8px" onchange="updateOrderStatus(${o.orderId}, this.value)">
+                                ${['ORDER_CREATED', 'ORDER_CONFIRMED', 'DELIVERED', 'CANCELLED'].map(s => `<option ${o.orderStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
+                            </select>
+                        ` : ''}
+                        <button class="btn btn-danger btn-sm" onclick="deleteOrder(${o.orderId})" style="margin-left:4px">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+            renderPagination('orders', data?.totalPages || 1, pages.orders, page => {
+                pages.orders = page;
+                loadOrders();
+            });
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger)">${e.message}</td></tr>`;
+        }
     }
 
     async function updateOrderStatus(orderId, status) {
         try {
-            await api('PUT', `/orders/${orderId}`, { orderStatus: status });
+            const order = await api('GET', `/orders/${orderId}`);
+            await api('PUT', `/orders/${orderId}`, { ...order, orderStatus: status });
             toast('Status yangilandi ✅', 'success');
-        } catch(e) { toast(e.message, 'error'); }
+            loadOrders();
+        } catch (e) {
+            toast(e.message, 'error');
+        }
     }
 
     async function deleteOrder(id) {
@@ -1310,56 +1478,74 @@
             await api('DELETE', `/orders/${id}`);
             toast('Buyurtma o\'chirildi', 'success');
             loadOrders();
-        } catch(e) { toast(e.message, 'error'); }
+        } catch (e) {
+            toast(e.message, 'error');
+        }
     }
 
     function openCreateOrderModal() {
         if (!CART_DATA?.shoppingCartItems?.length) {
             toast('Avval savatchaga mahsulot qo\'shing!', 'warning');
-            navigate('cart'); return;
+            navigate('cart');
+            return;
         }
         document.getElementById('order-items-preview').innerHTML = `
-    <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px">Savatcha tarkibi:</div>
-    ${CART_DATA.shoppingCartItems.map(i=>`<div style="display:flex; justify-content:space-between; font-size:12px; padding:4px 0">
-      <span>${i.product?.name||'Mahsulot'}</span><span style="color:var(--accent)">x${i.quantity}</span>
-    </div>`).join('')}`;
+            <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px">Savatcha tarkibi:</div>
+            ${CART_DATA.shoppingCartItems.map(i => `
+                <div style="display:flex; justify-content:space-between; font-size:12px; padding:4px 0">
+                    <span>${i.product?.name || 'Mahsulot'}</span>
+                    <span style="color:var(--accent)">x${i.quantity}</span>
+                </div>
+            `).join('')}
+        `;
         openModal('order-modal');
     }
 
     async function submitOrder() {
         const street = document.getElementById('order-street').value.trim();
-        const city   = document.getElementById('order-city').value.trim();
-        const state  = document.getElementById('order-state').value.trim();
-        const zip    = document.getElementById('order-zip').value.trim();
-        const country= document.getElementById('order-country').value.trim();
-        if (!street||!city||!state||!zip||!country) return toast("Manzil maydonlarini to'ldiring", 'warning');
+        const city = document.getElementById('order-city').value.trim();
+        const state = document.getElementById('order-state').value.trim();
+        const zip = document.getElementById('order-zip').value.trim();
+        const country = document.getElementById('order-country').value.trim();
+
+        if (!street || !city || !state || !zip || !country) return toast("Manzil maydonlarini to'ldiring", 'warning');
         if (!CART_DATA?.shoppingCartItems?.length) return toast('Savatcha bo\'sh', 'warning');
+
+        const location = zip ? `${street}, ${zip}` : street;
+
         const body = {
             customer: { customerId: CURRENT_USER.customerId },
-            orderItems: CART_DATA.shoppingCartItems.map(i=>({ product: { productId: i.product?.productId }, quantity: i.quantity })),
-            address: { street, city, state, zipCode: zip, country },
+            orderItems: CART_DATA.shoppingCartItems.map(i => ({
+                product: { productId: i.product?.productId },
+                quantity: i.quantity
+            })),
+            address: { location, city, state, country },
             orderStatus: 'ORDER_CREATED'
         };
+
         try {
             await api('POST', '/orders', body);
             toast('Buyurtma muvaffaqiyatli berildi! 🎉', 'success');
             closeModal('order-modal');
+            await clearCart(false);
             loadOrders();
-        } catch(e) { toast(e.message, 'error'); }
+        } catch (e) {
+            toast(e.message, 'error');
+        }
     }
 
-    // ══════════════════════════════════════════════════════
-    //  CART
-    // ══════════════════════════════════════════════════════
     async function loadCart() {
-        if (!CURRENT_USER?.customerId) { document.getElementById('cart-items-list').innerHTML = '<div class="empty-state"><div class="empty-icon">🔒</div><div class="empty-text">Savatcha uchun tizimga kiring</div></div>'; return; }
+        const el = document.getElementById('cart-items-list');
+        if (!CURRENT_USER?.customerId) {
+            el.innerHTML = '<div class="empty-state"><div class="empty-icon">🔒</div><div class="empty-text">Savatcha uchun tizimga kiring</div></div>';
+            return;
+        }
         try {
             CART_DATA = await api('GET', `/shopping-cart/customer/${CURRENT_USER.customerId}`);
             renderCart();
-        } catch(e) {
-            // Cart may not exist, show empty
+        } catch (e) {
             CART_DATA = null;
-            document.getElementById('cart-items-list').innerHTML = '<div class="empty-state"><div class="empty-icon">🛍️</div><div class="empty-text">Savatcha bo\'sh. Mahsulotlar sahifasiga o\'ting!</div></div>';
+            el.innerHTML = '<div class="empty-state"><div class="empty-icon">🛍️</div><div class="empty-text">Savatcha bo\'sh. Mahsulotlar sahifasiga o\'ting!</div></div>';
             document.getElementById('cart-total').textContent = '$0.00';
             document.getElementById('cart-discount').textContent = '-$0.00';
         }
@@ -1373,53 +1559,66 @@
             document.getElementById('cart-discount').textContent = '-$0.00';
             return;
         }
+
         el.innerHTML = CART_DATA.shoppingCartItems.map(item => `
-    <div style="display:flex; align-items:center; gap:14px; padding:14px 0; border-bottom:1px solid var(--border)">
-      <div style="font-size:32px; width:48px; text-align:center">${productEmoji(item.product?.name||'')}</div>
-      <div style="flex:1">
-        <div style="font-weight:600; font-size:13px">${item.product?.name||'Mahsulot'}</div>
-        <div style="color:var(--accent); font-size:13px">$${item.product?.price?.toFixed(2)||'0.00'}</div>
-      </div>
-      <div style="display:flex; align-items:center; gap:8px">
-        <button class="btn btn-secondary btn-sm" onclick="updateCartItemQty(${item.cartItemId}, ${item.quantity-1})">−</button>
-        <span style="font-weight:600; min-width:24px; text-align:center">${item.quantity}</span>
-        <button class="btn btn-secondary btn-sm" onclick="updateCartItemQty(${item.cartItemId}, ${item.quantity+1})">+</button>
-        <button class="btn btn-danger btn-sm" onclick="removeCartItem(${item.cartItemId})">🗑️</button>
-      </div>
-    </div>`).join('');
-        document.getElementById('cart-total').textContent = '$' + (CART_DATA.total||0).toFixed(2);
-        document.getElementById('cart-discount').textContent = '-$' + (CART_DATA.discount||0).toFixed(2);
+            <div style="display:flex; align-items:center; gap:14px; padding:14px 0; border-bottom:1px solid var(--border)">
+                <div style="font-size:32px; width:48px; text-align:center">${productEmoji(item.product?.name || '')}</div>
+                <div style="flex:1">
+                    <div style="font-weight:600; font-size:13px">${item.product?.name || 'Mahsulot'}</div>
+                    <div style="color:var(--accent); font-size:13px">$${item.product?.price?.toFixed(2) || '0.00'}</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px">
+                    <button class="btn btn-secondary btn-sm" onclick="updateCartItemQty(${item.cartItemId}, ${Number(item.quantity) - 1})">−</button>
+                    <span style="font-weight:600; min-width:24px; text-align:center">${item.quantity}</span>
+                    <button class="btn btn-secondary btn-sm" onclick="updateCartItemQty(${item.cartItemId}, ${Number(item.quantity) + 1})">+</button>
+                    <button class="btn btn-danger btn-sm" onclick="removeCartItem(${item.cartItemId})">🗑️</button>
+                </div>
+            </div>
+        `).join('');
+        document.getElementById('cart-total').textContent = '$' + (CART_DATA.total || 0).toFixed(2);
+        document.getElementById('cart-discount').textContent = '-$' + (CART_DATA.discount || 0).toFixed(2);
     }
 
     async function addToCart() {
         if (!CURRENT_USER?.customerId) return toast('Tizimga kiring', 'warning');
         if (!SELECTED_PRODUCT) return;
-        const qty = parseInt(document.getElementById('pd-qty').value) || 1;
+        const qty = parseInt(document.getElementById('pd-qty').value, 10) || 1;
         try {
-            // Ensure cart exists
-            if (!CART_DATA) {
+            if (!CART_DATA?.cartId) {
                 CART_DATA = await api('POST', `/shopping-cart/customer/${CURRENT_USER.customerId}`, {
-                    total: 0, discount: 0, shoppingCartItems: []
+                    total: 0,
+                    discount: 0,
+                    shoppingCartItems: []
                 });
             }
             await api('POST', `/shopping-cart/${CART_DATA.cartId}/items`, {
                 product: { productId: SELECTED_PRODUCT.productId },
                 quantity: qty
             });
+            CART_DATA = await api('GET', `/shopping-cart/customer/${CURRENT_USER.customerId}`);
             toast(`"${SELECTED_PRODUCT.name}" savatchaga qo'shildi! 🛍️`, 'success');
             closeModal('product-detail-modal');
-            // Refresh cart silently
-            CART_DATA = await api('GET', `/shopping-cart/customer/${CURRENT_USER.customerId}`);
-        } catch(e) { toast(e.message, 'error'); }
+        } catch (e) {
+            toast(e.message, 'error');
+        }
     }
 
     async function updateCartItemQty(itemId, qty) {
-        if (qty < 1) { removeCartItem(itemId); return; }
+        if (qty < 1) {
+            await removeCartItem(itemId);
+            return;
+        }
         try {
-            await api('PUT', `/shopping-cart/${CART_DATA.cartId}/items/${itemId}`, { quantity: qty, product: CART_DATA.shoppingCartItems.find(i=>i.cartItemId===itemId)?.product });
+            const currentItem = CART_DATA.shoppingCartItems.find(i => i.cartItemId === itemId);
+            await api('PUT', `/shopping-cart/${CART_DATA.cartId}/items/${itemId}`, {
+                quantity: qty,
+                product: currentItem?.product
+            });
             CART_DATA = await api('GET', `/shopping-cart/customer/${CURRENT_USER.customerId}`);
             renderCart();
-        } catch(e) { toast(e.message, 'error'); }
+        } catch (e) {
+            toast(e.message, 'error');
+        }
     }
 
     async function removeCartItem(itemId) {
@@ -1428,32 +1627,39 @@
             CART_DATA = await api('GET', `/shopping-cart/customer/${CURRENT_USER.customerId}`);
             renderCart();
             toast('Mahsulot savatchadan olib tashlandi', 'success');
-        } catch(e) { toast(e.message, 'error'); }
+        } catch (e) {
+            toast(e.message, 'error');
+        }
     }
 
-    async function clearCart() {
+    async function clearCart(requireConfirm = true) {
         if (!CART_DATA) return;
-        if (!confirm("Savatchani tozalamoqchimisiz?")) return;
+        if (requireConfirm && !confirm("Savatchani tozalamoqchimisiz?")) return;
         try {
             await api('DELETE', `/shopping-cart/customer/${CURRENT_USER.customerId}`);
             CART_DATA = null;
             renderCart();
-            toast('Savatcha tozalandi', 'success');
-        } catch(e) { toast(e.message, 'error'); }
+            if (requireConfirm) toast('Savatcha tozalandi', 'success');
+        } catch (e) {
+            toast(e.message, 'error');
+        }
     }
 
     async function proceedToPayment() {
         if (!CART_DATA?.shoppingCartItems?.length) return toast('Savatcha bo\'sh', 'warning');
         try {
-            const url = await api('POST', '/payment/session', CART_DATA);
-            if (url) { toast('To\'lov sahifasi ochilyapti...', 'success'); window.open(url, '_blank'); }
-            else toast("To'lov sessiyasi yaratildi", 'success');
-        } catch(e) { toast(e.message, 'error'); }
+            const session = await api('POST', '/payment/session', {
+                ...CART_DATA,
+                customerId: CURRENT_USER.customerId
+            });
+            const details = typeof session === 'string' ? session : JSON.stringify(session, null, 2);
+            toast("To'lov sessiyasi yaratildi", 'success');
+            alert(details);
+        } catch (e) {
+            toast(e.message, 'error');
+        }
     }
 
-    // ══════════════════════════════════════════════════════
-    //  CUSTOMERS (ADMIN)
-    // ══════════════════════════════════════════════════════
     async function loadCustomers() {
         if (!isAdmin()) return;
         const tbody = document.getElementById('customers-tbody');
@@ -1461,20 +1667,27 @@
         try {
             const data = await api('GET', `/customers/page?page=${pages.customers}&size=10`);
             const customers = data?.content || [];
-            if (!customers.length) { tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">👥</div><div class="empty-text">Mijozlar yo\'q</div></div></td></tr>'; return; }
+            if (!customers.length) {
+                tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">👥</div><div class="empty-text">Mijozlar yo\'q</div></div></td></tr>';
+                return;
+            }
             tbody.innerHTML = customers.map(c => `
-      <tr>
-        <td>${c.customerId}</td>
-        <td>${c.firstName} ${c.lastName}</td>
-        <td>${c.email}</td>
-        <td>${c.phoneNumber||'—'}</td>
-        <td><span class="badge ${c.role==='ADMIN'?'badge-purple':'badge-green'}">${c.role||'USER'}</span></td>
-        <td>
-          <button class="btn btn-danger btn-sm" onclick="deleteCustomer(${c.customerId})">🗑️</button>
-        </td>
-      </tr>`).join('');
-            renderPagination('customers', data?.totalPages||1, pages.customers, (p)=>{ pages.customers=p; loadCustomers(); });
-        } catch(e) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger)">${e.message}</td></tr>`; }
+                <tr>
+                    <td>${c.customerId}</td>
+                    <td>${c.firstName} ${c.lastName}</td>
+                    <td>${c.email}</td>
+                    <td>${c.phoneNumber || '—'}</td>
+                    <td><span class="badge ${c.role === 'ADMIN' ? 'badge-purple' : 'badge-green'}">${c.role || 'USER'}</span></td>
+                    <td><button class="btn btn-danger btn-sm" onclick="deleteCustomer(${c.customerId})">🗑️</button></td>
+                </tr>
+            `).join('');
+            renderPagination('customers', data?.totalPages || 1, pages.customers, page => {
+                pages.customers = page;
+                loadCustomers();
+            });
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger)">${e.message}</td></tr>`;
+        }
     }
 
     async function deleteCustomer(id) {
@@ -1483,32 +1696,41 @@
             await api('DELETE', `/customers/${id}`);
             toast('Mijoz o\'chirildi', 'success');
             loadCustomers();
-        } catch(e) { toast(e.message, 'error'); }
+        } catch (e) {
+            toast(e.message, 'error');
+        }
     }
 
-    // ══════════════════════════════════════════════════════
-    //  PAGINATION
-    // ══════════════════════════════════════════════════════
     function renderPagination(key, totalPages, currentPage, cb) {
         const el = document.getElementById(`${key}-pagination`);
-        if (!el || totalPages <= 1) { if(el) el.innerHTML=''; return; }
-        let html = `<button class="page-btn" onclick="(${cb.toString()})(${Math.max(0,currentPage-1)})" ${currentPage===0?'disabled':''}>‹</button>`;
-        for (let i=0; i<totalPages; i++) {
-            if (totalPages>7 && Math.abs(i-currentPage)>2 && i!==0 && i!==totalPages-1) {
-                if (Math.abs(i-currentPage)===3) html += '<span style="color:var(--text-muted);padding:0 4px">…</span>';
+        if (!el || totalPages <= 1) {
+            if (el) el.innerHTML = '';
+            return;
+        }
+
+        window.__pager = window.__pager || {};
+        window.__pager[key] = cb;
+
+        let html = `<button class="page-btn" onclick="window.__pager['${key}'](${Math.max(0, currentPage - 1)})" ${currentPage === 0 ? 'disabled' : ''}>‹</button>`;
+        for (let i = 0; i < totalPages; i++) {
+            if (totalPages > 7 && Math.abs(i - currentPage) > 2 && i !== 0 && i !== totalPages - 1) {
+                if (Math.abs(i - currentPage) === 3) html += '<span style="color:var(--text-muted);padding:0 4px">…</span>';
                 continue;
             }
-            html += `<button class="page-btn ${i===currentPage?'active':''}" onclick="(${cb.toString()})(${i})">${i+1}</button>`;
+            html += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="window.__pager['${key}'](${i})">${i + 1}</button>`;
         }
-        html += `<button class="page-btn" onclick="(${cb.toString()})(${Math.min(totalPages-1,currentPage+1)})" ${currentPage===totalPages-1?'disabled':''}>›</button>`;
+        html += `<button class="page-btn" onclick="window.__pager['${key}'](${Math.min(totalPages - 1, currentPage + 1)})" ${currentPage === totalPages - 1 ? 'disabled' : ''}>›</button>`;
         el.innerHTML = html;
     }
 
-    // ══════════════════════════════════════════════════════
-    //  STARTUP
-    // ══════════════════════════════════════════════════════
-    window.addEventListener('load', () => {
-        if (TOKEN && CURRENT_USER) initApp();
+    window.addEventListener('load', async () => {
+        if (!TOKEN) return;
+        try {
+            if (!CURRENT_USER?.customerId || !CURRENT_USER?.role) await fetchCurrentUserProfile();
+            initApp();
+        } catch (e) {
+            doLogout();
+        }
     });
 </script>
 </body>

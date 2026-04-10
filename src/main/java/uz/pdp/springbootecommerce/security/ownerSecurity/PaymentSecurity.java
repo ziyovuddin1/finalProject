@@ -21,7 +21,7 @@ public class PaymentSecurity {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         User user = userService.getUserByEmail(username);
         CustomerDto customer = customerService.getCustomerById(customerId);
-        return customer.getCustomerId() == user.getUserId();
+        return customer.getUserId() != null && customer.getUserId().equals(user.getUserId());
     }
 
     public boolean isCustomerOwnerByEvent(Map<String, String> payload) {
@@ -29,4 +29,3 @@ public class PaymentSecurity {
         return isCustomerOwner(customerId);
     }
 }
-
